@@ -1,4 +1,5 @@
 'use client';
+import {LucberMark} from './LucberLogo';
 import {useEffect,useState,useRef} from 'react';
 import {ArrowLeft,ShoppingBag,X,Minus,Plus,Check,ChevronRight} from 'lucide-react';
 import {money,wa} from '@/lib/content';
@@ -17,7 +18,7 @@ export default function Shop(){
  function add(){if(!selected)return;const item=selected;setCart(c=>{const exists=c.find(r=>r.id===item.id&&r.size===size);return exists?c.map(r=>r===exists?{...r,qty:r.qty+1}:r):[...c,{...item,size,qty:1}]});setDone(false);setSelected(null);setCartOpen(true)}
  function qty(index:number,delta:number){setCart(c=>c.map((r,i)=>i===index?{...r,qty:r.qty+delta}:r).filter(r=>r.qty>0));setDone(false)}
  return <div className="shop">
- <div className="demo-ribbon"><a href="/#proyectos"><ArrowLeft size={15}/> Lucber Digital</a><span>DEMO INTERACTIVA · SIN VENTAS REALES</span><a href={wa('Hola Lucber Digital, quiero una tienda online como NØRTH.')} target="_blank" rel="noopener noreferrer">Quiero una tienda</a></div>
+ <div className="demo-ribbon"><a href="/#proyectos" aria-label="Volver a proyectos de Lucber Digital"><ArrowLeft size={15}/><LucberMark/> <span className="demo-brand-name">Lucber Digital</span></a><span>DEMO INTERACTIVA · SIN VENTAS REALES</span><a href={wa('Hola Lucber Digital, quiero una tienda online como NØRTH.')} target="_blank" rel="noopener noreferrer">Quiero una tienda</a></div>
  <header className="shop-header"><a href="#" className="shop-brand">NØRTH.</a><nav><a href="#coleccion">Colección</a><a href="#marca">La marca</a></nav><button onClick={()=>{setDone(false);setCartOpen(true)}} aria-label={'Abrir bolsa, '+count+' productos'}><ShoppingBag size={20}/> Bolsa ({count})</button></header>
  <main><section className="shop-hero"><img src="/assets/north-campaign.webp" alt="Campaña conceptual de streetwear" fetchPriority="high"/><div className="shop-hero-copy"><p>DROP 01 / COLLECTION</p><h1>BEYOND<br/>THE<br/>ORDINARY.</h1><span>Menos ruido. Más identidad.</span><a className="shop-btn light" href="#coleccion">Explorá la colección</a></div></section>
  <section className="shop-collection" id="coleccion"><div className="shop-collection-heading"><div><p>COLECCIÓN 01</p><h2>Lo esencial.</h2></div><div className="shop-filters" role="group" aria-label="Filtrar colección">{['Todos','Remeras','Buzos'].map(f=><button key={f} className={f===filter?'selected':''} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f}</button>)}</div></div>
