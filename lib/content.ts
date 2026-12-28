@@ -5,6 +5,11 @@ export const business = {
   email: 'lnicolas62@yahoo.com',
   portfolio: 'https://portafolio-web-phi-five.vercel.app/',
   location: 'Río Grande, Tierra del Fuego · Argentina',
+  socials: {
+    instagram: 'https://www.instagram.com/lucberdigital/',
+    tiktok: 'https://www.tiktok.com/@niko_lkl',
+    facebook: 'https://www.facebook.com/profile.php?id=100067589783207',
+  },
 };
 export const money = (n:number) => new Intl.NumberFormat('es-AR', { style:'currency',currency:'ARS',maximumFractionDigits:0 }).format(n);
 export const wa = (message: string) => 'https://wa.me/'+business.whatsapp+'?text='+encodeURIComponent(message);

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
-const siteUrl=process.env.NEXT_PUBLIC_SITE_URL || 'https://lucber-digital.fabulousfern32768.chatgpt.site';
+const siteUrl=process.env.NEXT_PUBLIC_SITE_URL || 'https://www.lucberdigital.com';
 export const metadata: Metadata = {
  metadataBase: new URL(siteUrl),
  title: { default:'Lucber Digital — Diseño web que mueve tu negocio',template:'%s | Lucber Digital' },

@@ -35,3 +35,7 @@ Si desplegás en Vercel o conectás un dominio propio, configurá `NEXT_PUBLIC_S
 ## Identidad visual oficial
 El logo original proporcionado por Lucber Digital se incluye sin modificar en `public/assets/lucber-logo.webp`. El menú utiliza su monograma LB recortado visualmente mediante CSS; el pie muestra el logo completo. La paleta principal utiliza azul eléctrico y tonos azulados. Las marcas originales de las demos y los proyectos conservan sus colores.
 El favicon y el icono de inicio móvil son versiones reducidas del monograma extraído del mismo logo.
+
+## Redes sociales
+
+Los enlaces oficiales se configuran en `lib/content.ts` (business.socials). Se muestran en la sección de contacto y en el pie del sitio. El dominio de producción por defecto es `https://www.lucberdigital.com`.

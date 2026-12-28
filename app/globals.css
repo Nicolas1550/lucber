@@ -136,3 +136,17 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--display);font-weight:600;line-hei
  .demo-ribbon .demo-brand-name,.cms-header .demo-brand-name{display:none}
 }
 @media(max-width:360px){.lucber-wordmark{font-size:23px}.lucber-brand{gap:6px}}
+
+/* Social profiles */
+.social-links{margin-top:28px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.social-label{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--lav)}
+.social-link-list{display:flex;flex-wrap:wrap;gap:9px}
+.social-link-list a{display:inline-flex;align-items:center;gap:8px;border:1px solid #494256;border-radius:6px;min-height:43px;padding:10px 13px;color:#f1eef7;font-size:13px;font-weight:700;line-height:1.2;background:#191622;transition:background .2s,color .2s,border-color .2s}
+.social-link-list a:hover{background:#30254d;border-color:var(--lav);color:white}
+.social-link-list a:focus-visible{outline:2px solid var(--lav);outline-offset:3px}
+.social-link-list a svg{flex-shrink:0;color:var(--lav)}
+.social-arrow{opacity:.65}
+.footer-social{padding-bottom:24px}
+.social-links-footer{margin-top:0;flex-direction:row;flex-wrap:wrap;align-items:center;gap:14px}
+@media(max-width:600px){.social-link-list{gap:8px}.social-link-list a{padding:10px 11px}.social-links-footer{flex-direction:column;align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.social-link-list a{transition:none}}
