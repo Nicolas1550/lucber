@@ -29,5 +29,8 @@ export const faq = [
  ['¿El precio incluye dominio, hosting y mantenimiento?','Lo confirmamos antes de iniciar, en la propuesta comercial. El precio de cada servicio corresponde al desarrollo según el alcance acordado.'],
  ['¿La página funciona en celulares?','Sí. Diseñamos la experiencia para celulares, tablets y computadoras.'],
  ['¿Cuánto tiempo demora el desarrollo?','Depende de la solución, el alcance y el contenido disponible. Te confirmamos un plazo antes de comenzar.'],
+ ['¿Cuántos contenidos incluyen los planes de marketing?','Ofrecemos 15, 22 o 30 contenidos originales mensuales según el plan. Las piezas pueden adaptarse y publicarse en Instagram, Facebook y TikTok.'],
+ ['¿Qué pasa si contrato una web y marketing juntos?','Accedés a un descuento en el desarrollo de la web al contratar al menos 3 meses de marketing. La web se paga una sola vez y luego abonás el marketing cada mes.'],
+ ['¿El presupuesto de los anuncios está incluido?','No. Nuestros honorarios cubren la gestión de Meta Ads; la inversión publicitaria se paga directamente a Meta por separado. No garantizamos ventas.'],
  ['¿Cómo puedo iniciar mi proyecto?','Elegí una solución y contanos tu idea por WhatsApp. Definimos juntos los objetivos, el alcance y los siguientes pasos.']
 ];

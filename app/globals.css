@@ -178,3 +178,22 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--display);font-weight:600;line-hei
 .smart-from{display:block;color:#b8c9f5;font-size:13px;margin-bottom:3px}.smart-features{list-style:none;padding:0;margin:0;display:grid;gap:8px}.smart-features li{display:flex;align-items:center;gap:8px;color:#dfebff;font-size:13px}.smart-features svg{color:#91b2ff;flex:none}.smart-extras{display:grid;gap:4px;padding:13px;border-radius:9px;border:1px solid #52678d;color:#dbe7ff;font-size:13px}.smart-extras span{font-size:12px;color:#bdc8e5}.smart-form{display:grid;gap:13px}.smart-form .smart-consent{display:flex;align-items:flex-start;gap:9px;line-height:1.5;font-size:12px;font-weight:400}.smart-form .smart-consent input{width:18px;height:18px;flex:none;margin:0;accent-color:#9bb5ff}.smart-form .button:disabled{opacity:.6;cursor:not-allowed}.smart-whatsapp{display:flex;align-items:center;justify-content:center;gap:8px;color:#c5d5ff;font-size:13px}.smart-error{color:#ffd2d9;padding:10px;border:1px solid #a44e63;border-radius:8px;font-size:13px}.smart-success{background:#263952;border:1px solid #6581a8;padding:18px;border-radius:12px;display:grid;gap:8px}.smart-success svg{color:#a3efd2}.smart-success h3{font-size:24px!important}.smart-success p{font-size:14px}
 @media(max-width:899px){.smart-quote-grid .quote-copy{position:static}.smart-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.smart-options{grid-template-columns:1fr}}
+
+/* Nueva navegación comercial y cotizador multiservicio. */
+.quote-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:24px}
+.quote-categories button{display:flex;gap:8px;align-items:center;justify-content:center;min-height:46px;font-size:13px;font-weight:750;border:1px solid #788ccd;background:#edf1ff;color:#1e326e;border-radius:8px;padding:10px 7px}
+.quote-categories button[aria-pressed=true]{background:#182a70;color:#fff;border-color:#182a70}
+.smart-quote-grid .quote-options{margin-top:14px;max-width:none}
+.smart-quote-grid .quote-options button>span:not(.radio-icon){display:grid;gap:3px;flex:1;min-width:0}
+.smart-quote-grid .quote-options button small{font-size:11px;font-weight:550;opacity:.85}
+.smart-quote-grid .quote-options button svg{flex:none}
+.quote-ad-option{margin-top:14px;border:1px solid #7b8fc4;border-radius:9px;background:#e1e8ff80;padding:12px}
+.quote-ad-option label{display:flex;gap:10px;cursor:pointer;align-items:start;color:#20336d}
+.quote-ad-option input{width:18px;height:18px;margin-top:3px;accent-color:#3047f5;flex:none}
+.quote-ad-option label>span{display:grid;gap:3px;font-size:14px}.quote-ad-option small{font-size:11px}
+.quote-recurring{display:grid;gap:6px;margin:13px 0;padding:13px;background:#1e2c50;border:1px solid #596da0;border-radius:8px;color:#e1e9ff;font-size:12px}
+.quote-recurring strong{font-size:14px;font-weight:800}
+.hero-title{font-size:clamp(66px,7.15vw,110px)}
+.hero-price{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:410px;align-items:start}.hero-price>div{display:grid;gap:6px}.hero-price>div+div{border-left:1px solid #ffffff29;padding-left:18px}.hero-price>div>span{font-size:10px;font-weight:800;letter-spacing:.1em;color:#b6b3c6}.hero-price b{font-size:21px;white-space:normal}.hero-price small{font-size:10px;letter-spacing:0}
+@media(max-width:899px){.hero-title{font-size:clamp(58px,11vw,91px)}}
+@media(max-width:540px){.hero-title{font-size:clamp(45px,11.9vw,64px)}.hero-price{gap:10px}.hero-price>div+div{padding-left:12px}.hero-price b{font-size:19px}}

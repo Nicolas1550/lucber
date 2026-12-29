@@ -7,8 +7,8 @@ import { wa } from '@/lib/content';
 import './lucber-chat.css';
 
 type Message = {role:'user'|'assistant';content:string};
-const welcome: Message = { role:'assistant', content:'¡Hola! Soy el asistente virtual de Lucber Digital. Te ayudo a encontrar la página web ideal para tu negocio. ¿Qué necesitás?' };
-const suggestions = ['¿Cuánto cuesta una landing page?', 'Quiero una tienda online', '¿Cómo funciona una web con CMS?'];
+const welcome: Message = { role:'assistant', content:'¡Hola! Soy el asistente virtual de Lucber Digital. Te ayudo a elegir una web, un plan de marketing o campañas para tu negocio. ¿Qué necesitás?' };
+const suggestions = ['¿Cuánto cuesta una landing page?', 'Quiero una tienda online', '¿Qué incluyen los planes de marketing?', '¿Cómo funcionan las campañas de Meta Ads?'];
 
 export default function LucberChat() {
   const [open,setOpen] = useState(false);
@@ -86,7 +86,7 @@ export default function LucberChat() {
           </div>
           <div className="lc-actions">
             <button data-track="chat_quote" onClick={()=>{setShowLead(true);setLeadError('');}}><ClipboardList size={15}/> Solicitar presupuesto</button>
-            <a href={wa('Hola Lucber Digital, quiero consultar sobre un proyecto web.')} target="_blank" rel="noopener noreferrer"><MessageCircle size={15}/> WhatsApp <ArrowUpRight size={13}/></a>
+            <a href={wa('Hola Lucber Digital, quiero consultar sobre sus servicios.')} target="_blank" rel="noopener noreferrer"><MessageCircle size={15}/> WhatsApp <ArrowUpRight size={13}/></a>
           </div>
           <form className="lc-composer" onSubmit={e=>{e.preventDefault();void send(input);}}>
             <textarea ref={inputRef} rows={1} value={input} onChange={e=>setInput(e.target.value)} placeholder="Escribí tu consulta..." aria-label="Tu consulta" maxLength={500} disabled={busy} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send(input);}}}/>
