@@ -1,0 +1,40 @@
+# Lucber Digital — Panel administrativo y métricas
+
+## 1. Instalar y configurar
+El ZIP incluye el sitio público, chatbot, administración y el código de la base de datos. Se reconstruyeron las carpetas de código a partir de la última versión entregada porque el ZIP recibido no las incluía. No se incluyeron credenciales personales ni archivos de caché.
+
+- Ejecutá `npm ci` (o `npm install`), y conservá tu `.env.local` existente.
+- `DATABASE_URL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CHAT_RATE_SECRET`, `CHAT_DAILY_LIMIT`: las variables anteriores se mantienen.
+- **Importante:** las credenciales originales estaban en un ZIP/en el chat. Rotá las contraseñas de la base de datos, token de Cloudflare y secretos expuestos; actualizá las variables tanto en local como en Vercel. No subas `.env.local` a Git.
+- Agregá al archivo local y a Vercel `NEON_AUTH_BASE_URL=https://ep-floral-star-b68ngvyi.neonauth.c-2.sa-east-1.aws.neon.tech/neondb/auth`, `ADMIN_EMAILS=nicolasluciuk@yahoo.com` y `NEXT_PUBLIC_SITE_URL=https://www.lucberdigital.com`.
+- Generá y agregá `NEON_AUTH_COOKIE_SECRET` con `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. No reutilices CHAT_RATE_SECRET.
+- En Neon la migración `db/admin.sql` ya fue aplicada a la base existente. No necesitás repetirla en esa rama. En una rama nueva, ejecutá `db/chatbot.sql` y después `db/admin.sql`.
+- La cuenta con el correo indicado ya fue creada en Neon Auth, y el registro abierto fue desactivado. Los orígenes de lucberdigital.com y www.lucberdigital.com se autorizaron. Para otros dominios o previews, autorizalos expresamente en Neon; no habilites comodines.
+- Ejecutá `npm run dev` para probar en local. En producción, redeploy con las variables configuradas.
+
+## 2. Iniciar sesión y equipo
+Entrá a `/admin/`. Ingresá el correo autorizado, solicitá el código de seis dígitos enviado por Neon Auth e ingresalo en el formulario. Verificá la carpeta de spam. El sistema exige una sesión de Neon Auth, correo verificado y pertenecer a ADMIN_EMAILS, incluso para consultar y editar datos por API. No hay registro público.
+
+Para dar acceso a otro administrativo: creá su cuenta en Neon Auth → Users, agregá el correo a ADMIN_EMAILS separado por comas y redeploy. Retirá un correo y redeploy para revocar su acceso al panel; también revocá sus sesiones en Neon Auth. Todos los autorizados pueden gestionar oportunidades; en esta versión no hay roles distintos ni invitaciones desde el panel. Neon Auth usa inicialmente su proveedor de correo compartido; para uso productivo, configurá un SMTP propio (por ejemplo el mismo Resend, smtp.resend.com, puerto 587, usuario resend y la API key como contraseña); el código de un solo uso evita la redirección entre el correo y el navegador. Desactivá Allow Localhost en Neon al terminar las pruebas locales.
+
+## 3. CRM y alertas
+Una solicitud aceptada se conserva en Neon aunque falle el correo. El panel tiene nuevos mensajes sin leer, contactos, consulta, conversación si fue autorizada, notas, cinco etapas comerciales y estado del aviso por correo. La tabla muestra 50 consultas por página; búsqueda/filtro operan sobre la página visible.
+
+Para recibir notificaciones al correo indicado:
+1. Abrí https://resend.com/ y verificá un dominio remitente siguiendo sus instrucciones DNS. Creá una API key con permiso de envío.
+2. En local y Vercel agregá RESEND_API_KEY, NOTIFY_FROM (por ejemplo Lucber Digital <avisos@tu-dominio-verificado>) y NOTIFY_TO=nicolasluciuk@yahoo.com.
+3. Redeploy; probá una solicitud real desde el sitio. Confirmá que figura en el panel y en bandeja de correo. No se adjunta información privada al mensaje, solo el enlace al panel.
+4. Si el aviso falla o no se envía, abrí la consulta y usá "Enviar / reintentar correo". El envío inmediato usa una tarea de mejor esfuerzo tras responder al visitante; los datos de la solicitud ya se guardaron en forma persistente.
+
+## 4. Métricas y automatización
+Las estadísticas se agregan automáticamente por día de Argentina, evento, página y tipo de botón. Incluye vistas, clics, WhatsApp, aperturas de chat, respuestas y solicitudes reales registradas. El panel se actualiza cada 60 segundos con períodos de 7, 30 y 90 días, ranking de botones, páginas, gráfico y exportación CSV. Las vistas **no son usuarios únicos** y los clics WhatsApp no confirman un mensaje enviado; la relación solicitudes/vistas es orientativa, no atribución de usuarios individuales. No hay datos retrospectivos de clics antes del despliegue. No recoge texto de formularios en analítica; respeta señales DNT/GPC y la opción local de exclusión.
+
+Para automatizar el resumen diario por correo (opcional): generá otro secreto aleatorio independiente y guardalo en CRON_SECRET en Vercel. Configurá un Vercel Schedule para GET /api/cron/metrics/ a las 12:00 UTC (09:00 Argentina), con Authorization: Bearer CRON_SECRET. También se incluye vercel.cron.example.json para proyectos compatibles con Cron Jobs; renombralo a vercel.json solo si usás esa modalidad y revisá el plan. El endpoint está protegido, evita reenvíos de un mismo día y usa el mismo proveedor de correo. No se habilita una programación externamente desde este ZIP. Revisá los términos del plan de Vercel para uso comercial.
+
+La analítica tiene un tope de protección de 150 eventos por visitante/día y 5000 globales/día; al llegar al tope habrá subregistro, no cargos de IA por registrar eventos. Evaluá periódicamente almacenamiento, uso y retención de datos en Neon. La página de privacidad es una descripción técnica inicial: revisala para tus políticas y obligaciones.
+
+## 5. Validación
+`npm run typecheck` y `npm run build`. Probá en local o producción: un correo autorizado, una cuenta no autorizada, una solicitud, abrir su detalle, actualizar notas y estado, y regresar al sitio público para generar clics. La integración Resend requiere tus credenciales y verificar el remitente; el correo de inicio de sesión se valida al usar el enlace en tu propia bandeja.
+
+## Módulo comercial nuevo
+Para cotizador ampliado, propuestas PDF, fechas de seguimiento y enlaces UTM, consultá COMERCIAL.md. La migración adicional es db/commercial.sql. No hay nuevas variables de entorno.

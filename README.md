@@ -1,5 +1,5 @@
 # Lucber Digital 2.3
-Estudio digital y portfolio comercial. Next.js 16, React 19, TypeScript, Tailwind CSS 4, GSAP ScrollTrigger, Three.js y Lucide. Exportación estática: compatible con Vercel y ChatGPT Sites.
+Estudio digital y portfolio comercial. Next.js 16, React 19, TypeScript, Tailwind CSS 4, GSAP ScrollTrigger, Three.js y Lucide. Proyecto Next.js con rutas API del lado servidor. Desplegar en Vercel como Next.js (no como exportación estática).
 
 ## Desarrollo
 Instalá Node.js 22 o superior. Abrí la carpeta del proyecto en VS Code:
@@ -12,7 +12,7 @@ Abrí http://localhost:3000. Para compilar:
 npm run typecheck
 npm run build
 ```
-Next genera el sitio estático en out/. En Vercel importá el repositorio como proyecto Next.js. No se requieren variables de entorno para esta versión.
+Next genera el build en .next/. En Vercel importá el repositorio como proyecto Next.js, sin configurar out/ como directorio de salida. Para activar el chatbot, seguí la guía CHATBOT.md.
 
 ## Estructura
 - app/ — layout, homepage, rutas de proyecto, demos e identidad SEO.

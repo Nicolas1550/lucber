@@ -1,0 +1,36 @@
+import {adminAllowed,getAuth} from '@/lib/admin-auth';
+import {json,readBody,validOrigin} from '@/lib/chat-server';
+type Context={params:Promise<{path:string[]}>};
+export const dynamic='force-dynamic';
+export const runtime='nodejs';
+export async function GET(request:Request,context:Context){
+ const {path}=await context.params;
+ if(!['get-session','magic-link/verify'].includes(path.join('/')))return json({error:'No disponible.'},404);
+ try{return await getAuth().handler().GET(request,context);}catch{return json({error:'Acceso no configurado.'},503);}
+}
+export async function POST(request:Request,context:Context){
+ if(!validOrigin(request)||request.headers.get('sec-fetch-site')==='cross-site')return json({error:'Solicitud no permitida.'},403);
+ const {path}=await context.params;
+ const action=path.join('/');
+ if(!['email-otp/send-verification-otp','sign-in/email-otp','sign-in/magic-link','sign-out'].includes(action))return json({error:'No disponible.'},404);
+ if(action!=='sign-out'){
+  const body=await readBody(request.clone());
+  if(!body||!adminAllowed(body.email))return json({error:'Este correo no está autorizado.'},403);
+  const email=String(body.email).trim().toLowerCase();
+  let payload:Record<string,string>={email};
+  if(action==='email-otp/send-verification-otp'){
+   // Solo inicio de sesión de un correo previamente autorizado.
+   if(body.type!=='sign-in')return json({error:'Operación no permitida.'},403);
+   payload={email,type:'sign-in'};
+  }else if(action==='sign-in/email-otp'){
+   if(typeof body.otp!=='string'||!/^\d{6}$/.test(body.otp))return json({error:'Ingresá el código de 6 dígitos.'},400);
+   payload={email,otp:body.otp};
+  }else{
+   const origin=request.headers.get('origin')||new URL(request.url).origin;
+   payload={email,callbackURL:new URL('/admin/',origin).toString(),errorCallbackURL:new URL('/admin/login/',origin).toString()};
+  }
+  const headers=new Headers(request.headers);headers.delete('content-length');
+  request=new Request(request.url,{method:'POST',headers,body:JSON.stringify(payload)});
+ }
+ try{return await getAuth().handler().POST(request,context);}catch{return json({error:'Acceso no configurado.'},503);}
+}

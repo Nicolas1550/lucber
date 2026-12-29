@@ -1,0 +1,3 @@
+'use client';
+import {useEffect,useState} from 'react';
+export default function AnalyticsPreference(){const [enabled,setEnabled]=useState(true);useEffect(()=>{try{setEnabled(localStorage.getItem('lucber_metrics_optout')!=='1');}catch{}},[]);return <label style={{display:'flex',alignItems:'center',gap:10,margin:'18px 0',padding:14,border:'1px solid #d3dfed',borderRadius:8}}><input type="checkbox" checked={enabled} onChange={e=>{setEnabled(e.target.checked);try{localStorage.setItem('lucber_metrics_optout',e.target.checked?'0':'1');}catch{}}}/> Permitir estadísticas de navegación en este navegador. Esta opción no afecta el chatbot ni el envío de solicitudes.</label>;}

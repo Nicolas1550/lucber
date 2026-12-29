@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import WebMetrics from '@/components/WebMetrics';
 const siteUrl=process.env.NEXT_PUBLIC_SITE_URL || 'https://www.lucberdigital.com';
 export const metadata: Metadata = {
  metadataBase: new URL(siteUrl),
@@ -9,5 +10,5 @@ export const metadata: Metadata = {
  openGraph:{title:'Lucber Digital — Diseño web que mueve tu negocio',description:'Landing pages, CMS y e-commerce para emprendedores y empresas de Argentina.',type:'website',images:[{url:'/assets/hero-chrome.webp',alt:'Diseño y desarrollo web de Lucber Digital'},{url:'/assets/lucber-logo.webp',width:1080,height:1080,alt:'Logo oficial de Lucber Digital'}]},
 };
 export default function RootLayout({children}:{children:React.ReactNode}){
- return <html lang="es-AR"><body>{children}</body></html>
+ return <html lang="es-AR"><body>{children}<WebMetrics/></body></html>
 }
