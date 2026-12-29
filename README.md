@@ -1,4 +1,4 @@
-# Lucber Digital 2.2
+# Lucber Digital 2.3
 Estudio digital y portfolio comercial. Next.js 16, React 19, TypeScript, Tailwind CSS 4, GSAP ScrollTrigger, Three.js y Lucide. Exportación estática: compatible con Vercel y ChatGPT Sites.
 
 ## Desarrollo
@@ -23,8 +23,8 @@ Next genera el sitio estático en out/. En Vercel importá el repositorio como p
 
 ## Observaciones
 - WhatsApp: número móvil en formato internacional +54 9 2964 541181, confirmar antes de publicar al público.
-- El checkout de NØRTH es simulado. La demo CMS guarda datos únicamente en el navegador; no tiene backend real ni requiere autenticación.
-- La experiencia de Botic Partners corresponde a Nicolás Luciuk; SPEED es un concepto independiente. NØRTH es una demo original.
+- Las demos de VETA Casa y PULSO Tech guardan únicamente el carrito de ejemplo en localStorage. Mercado Pago es una simulación local sin credenciales, API, formulario de tarjeta ni cobro. WhatsApp muestra una vista previa del mensaje de pedido que se puede copiar; el enlace real solo inicia una consulta comercial a Lucber Digital. La demo CMS guarda datos únicamente en el navegador; no tiene backend real ni requiere autenticación.
+- La experiencia de Botic Partners corresponde a Nicolás Luciuk. VETA Casa y PULSO Tech son marcas conceptuales de demostración; las imágenes y los precios de producto son ilustrativos. Para aceptar pagos reales, implementar Checkout Pro o Bricks con un backend seguro, validación de precios en servidor y webhooks verificados; configurar credenciales solo del lado servidor. Las demos presentes no procesan pagos reales.
 - Precios en ARS. El hosting, el dominio, los plazos y las integraciones se acuerdan antes de contratar.
 - El formulario genera un mensaje de WhatsApp, no envía automáticamente.
 - No hay testimonios ficticios, resultados comerciales inventados ni servicio externo de analítica activo.

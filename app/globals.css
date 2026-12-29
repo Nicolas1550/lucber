@@ -150,3 +150,22 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--display);font-weight:600;line-hei
 .social-links-footer{margin-top:0;flex-direction:row;flex-wrap:wrap;align-items:center;gap:14px}
 @media(max-width:600px){.social-link-list{gap:8px}.social-link-list a{padding:10px 11px}.social-links-footer{flex-direction:column;align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.social-link-list a{transition:none}}
+
+/* Distinct e-commerce previews in the original portfolio carousel. */
+.demo-preview .portfolio-shop-preview{display:flex;flex-direction:column;aspect-ratio:1.89;overflow:hidden;background:#f4f1e9;color:#30392d}
+.demo-preview .portfolio-shop-navbar{height:15%;display:flex;align-items:center;justify-content:space-between;padding:0 4%;font-size:clamp(5px,.6vw,9px);font-weight:700;flex:none;border-bottom:1px solid #c6c7bb}
+.demo-preview .portfolio-shop-navbar b{font:400 clamp(14px,2.1vw,27px)/1 Georgia,serif;letter-spacing:-.08em}
+.demo-preview .portfolio-shop-hero{flex:1;min-height:0;display:grid;grid-template-columns:40% 60%;position:relative}
+.demo-preview .portfolio-shop-hero img{grid-column:2;grid-row:1;min-height:0;width:100%;height:100%;object-fit:cover}
+.demo-preview .portfolio-shop-hero>div{grid-column:1;grid-row:1;align-self:center;display:flex;flex-direction:column;align-items:start;gap:8px;padding:10%}
+.demo-preview .portfolio-shop-hero strong{font:400 clamp(14px,2.4vw,35px)/.98 Georgia,serif;letter-spacing:-.07em}
+.demo-preview .portfolio-shop-hero span{background:#505b42;color:#fff;padding:4px 6px;font-size:clamp(5px,.65vw,9px);white-space:nowrap;font-weight:700}
+.pulso-preview .portfolio-shop-preview{background:#111724;color:#f6f7fc}
+.pulso-preview .portfolio-shop-navbar{border-color:#414961}
+.pulso-preview .portfolio-shop-navbar b{font:700 clamp(13px,1.65vw,23px)/1 var(--display)}
+.pulso-preview .portfolio-shop-hero{isolation:isolate;display:flex;align-items:center}
+.pulso-preview .portfolio-shop-hero img{position:absolute;inset:0;z-index:-2}
+.pulso-preview .portfolio-shop-hero:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0a101edc,#141b33ac 38%,transparent 80%);z-index:-1}
+.pulso-preview .portfolio-shop-hero>div{width:57%;padding:7%}
+.pulso-preview .portfolio-shop-hero strong{font:700 clamp(15px,2.6vw,36px)/.98 var(--display)}
+.pulso-preview .portfolio-shop-hero span{background:#a7baff;color:#131d36;border-radius:3px}

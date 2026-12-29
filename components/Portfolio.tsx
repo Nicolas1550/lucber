@@ -7,8 +7,8 @@ import {projects,wa} from '@/lib/content';
 
 function WorkVisual({index}:{index:number}) {
  const p=projects[index];
- if(p.slug==='north')return <div className="preview north-preview"><div className="browser-top"><span className="traffic"><i/><i/><i/></span><span>north.store / colección</span><ExternalLink size={12}/></div><div className="north-browser"><div className="north-nav"><b>NØRTH.</b><span>COLECCIÓN &nbsp; BOLSA (0)</span></div><div className="north-visual"><img src={p.image} alt={p.alt}/><div>BEYOND<br/>THE<br/>ORDINARY.</div><small>DROP / 01</small></div></div></div>;
- return <div className={'preview '+p.slug+'-preview'}><div className="browser-top"><span className="traffic"><i/><i/><i/></span><span>{p.slug==='speed'?'speed / creative landing':'boticpartners.com'}</span><ExternalLink size={12}/></div><div className="preview-image"><img src={p.image} alt={p.alt}/></div></div>
+ if(p.demo)return <div className={'preview demo-preview '+p.slug+'-preview'}><div className="browser-top"><span className="traffic"><i/><i/><i/></span><span>{p.slug==='veta'?'veta / casa y objetos':'pulso / tecnología'}</span><ExternalLink size={12}/></div><div className="portfolio-shop-preview"><div className="portfolio-shop-navbar"><b>{p.slug==='veta'?'veta.':'PULSO'}</b><span>Catálogo &nbsp; Carrito (0)</span></div><div className="portfolio-shop-hero"><img src={p.image} alt={p.alt}/><div><strong>{p.slug==='veta'?'Tu casa. Tu manera de habitar.':'Equipá tu próximo nivel.'}</strong><span>Explorar productos</span></div></div></div></div>;
+ return <div className="preview botic-preview"><div className="browser-top"><span className="traffic"><i/><i/><i/></span><span>boticpartners.com</span><ExternalLink size={12}/></div><div className="preview-image"><img src={p.image} alt={p.alt}/></div></div>
 }
 export default function Portfolio(){
  const rail=useRef<HTMLDivElement>(null);
@@ -48,7 +48,7 @@ export default function Portfolio(){
  return <section id="proyectos" className="works-section" ref={root}>
  <div className="shell works-heading">
   <div className="section-label"><span/>PORTFOLIO SELECCIONADO</div>
-  <div className="heading-row"><h2>Tres proyectos,<br/><em>tres objetivos.</em></h2><p>Desde presentar un producto hasta vender una colección. Explorá cada caso o probá la tienda de demostración.</p></div>
+  <div className="heading-row"><h2>Experiencia real.<br/><em>Tiendas que podés probar.</em></h2><p>Conocé la experiencia en desarrollo de Botic Partners y probá dos tiendas online interactivas con carrito y medios de pago de demostración.</p></div>
  </div>
  <div ref={track} className="work-pin">
  <div ref={stage} className="shell desktop-work">
@@ -56,13 +56,13 @@ export default function Portfolio(){
    <div className="work-label"><span style={{background:p.color}}/> {p.type.toUpperCase()} <span className="work-divider"/> {p.kind}</div>
    <h3>{p.name}<span>{p.subtitle}.</span></h3><p>{p.description}</p>
    <div className="work-features">{p.features.map(f=><span key={f}>{f}</span>)}</div>
-   <div className="work-ctas"><a className="button button-light" href={'/proyectos/'+p.slug+'/'}>Explorar proyecto <ArrowUpRight size={17}/></a><a className="work-link" href={wa('Hola Lucber Digital, me interesa una web como '+p.name+'.')} target="_blank" rel="noopener noreferrer">Quiero algo así</a></div>
-   {active>0&&<a className="text-action" href={active===1?'/demos/cms/':'/demos/north/'}>{active===1?'Probar el editor CMS':'Probar la tienda'} <ArrowUpRight size={16}/></a>}<span className="work-note">{p.note}</span>
+   <div className="work-ctas"><a className="button button-light" href={p.demo?p.href:'/proyectos/'+p.slug+'/'}>{p.demo?'Probar tienda online':'Explorar proyecto'} <ArrowUpRight size={17}/></a><a className="work-link" href={wa('Hola Lucber Digital, me interesa una web como '+p.name+'.')} target="_blank" rel="noopener noreferrer">Quiero algo así</a></div>
+   <a className="text-action" href={p.demo?'/proyectos/'+p.slug+'/':'/demos/cms/'}>{p.demo?'Ver detalles del proyecto':'Probar el editor CMS'} <ArrowUpRight size={16}/></a><span className="work-note">{p.note}</span>
   </div>
   <div className="work-stage">
    <div className="stage-orbit stage-orbit-one"/><div className="stage-orbit stage-orbit-two"/>
    {projects.map((project,i)=><div key={project.slug} ref={el=>{if(el)panels.current[i]=el;}} className={'work-panel work-panel-'+i} aria-hidden={active!==i} style={{'--project-bg':project.background,'--project-glow':project.color} as React.CSSProperties}>
-     <a href={'/proyectos/'+project.slug+'/'} tabIndex={active===i?0:-1} aria-label={'Explorar '+project.name}><WorkVisual index={i}/></a>
+     <a href={project.demo?project.href:'/proyectos/'+project.slug+'/'} tabIndex={active===i?0:-1} aria-label={'Explorar '+project.name}><WorkVisual index={i}/></a>
      <div className="panel-bottom"><b>{project.name} {project.subtitle}</b><span>{project.type}</span></div>
    </div>)}
   </div>
@@ -70,7 +70,7 @@ export default function Portfolio(){
  </div>
  </div>
  <div className="shell rail-controls">{projects.map((pr,i)=><button key={pr.slug} aria-pressed={i===slide} onClick={()=>{const row=rail.current;if(row)row.scrollTo({left:i*(row.clientWidth+20),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})}}>{pr.name}</button>)}</div>
- <div className="shell mobile-work" ref={rail} onScroll={e=>{const row=e.currentTarget;setSlide(Math.round(row.scrollLeft/(row.clientWidth+20)))}}>{projects.map((pr,i)=><article key={pr.slug}><div className="mobile-work-visual" style={{background:pr.background}}><a href={'/proyectos/'+pr.slug+'/'}><WorkVisual index={i}/></a></div><div className="mobile-work-copy"><div className="work-label">{pr.type} · {pr.kind}</div><h3>{pr.name} {pr.subtitle}.</h3><p>{pr.description}</p><a className="button button-light" href={'/proyectos/'+pr.slug+'/'}>Ver proyecto <ArrowUpRight size={16}/></a><a className="text-action" href={i===1?'/demos/cms/':pr.href} target={i===0?'_blank':undefined} rel="noopener noreferrer">{['Ver landing en vivo','Probar el editor CMS','Probar la tienda'][i]} <ArrowUpRight size={15}/></a><p className="work-note">{pr.note}</p></div></article>)}</div>
+ <div className="shell mobile-work" ref={rail} onScroll={e=>{const row=e.currentTarget;setSlide(Math.round(row.scrollLeft/(row.clientWidth+20)))}}>{projects.map((pr,i)=><article key={pr.slug}><div className="mobile-work-visual" style={{background:pr.background}}><a href={pr.demo?pr.href:'/proyectos/'+pr.slug+'/'}><WorkVisual index={i}/></a></div><div className="mobile-work-copy"><div className="work-label">{pr.type} · {pr.kind}</div><h3>{pr.name} {pr.subtitle}.</h3><p>{pr.description}</p><a className="button button-light" href={pr.demo?pr.href:'/proyectos/'+pr.slug+'/'}>{pr.demo?'Probar tienda online':'Ver proyecto'} <ArrowUpRight size={16}/></a><a className="text-action" href={pr.demo?'/proyectos/'+pr.slug+'/':'/demos/cms/'}>{pr.demo?'Ver detalles del proyecto':'Probar el editor CMS'} <ArrowUpRight size={15}/></a><p className="work-note">{pr.note}</p></div></article>)}</div>
  <div className="shell portfolio-bottom"><span>22 proyectos documentados en el portfolio profesional.</span><a className="text-action" href="https://portafolio-web-phi-five.vercel.app/" target="_blank" rel="noopener noreferrer">Explorar portfolio completo <ExternalLink size={17}/></a></div>
  </section>
 }
