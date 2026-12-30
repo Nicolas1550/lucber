@@ -3,14 +3,15 @@ import { useState } from 'react';
 import { ArrowUpRight, Check, Instagram, Facebook, Clapperboard, CalendarDays, Megaphone, Monitor, ChartNoAxesCombined, ChevronDown } from 'lucide-react';
 import {CurrencyNote,useCurrency} from './CurrencyProvider';
 import {plans} from '@/lib/content';
-import {advertising,marketingFeatures,marketingTiers,minimumPackMonths,offersFor,metaAdsOffer} from '@/lib/offers';
+import {advertising,crmAddon,baseWebPrice,marketingFeatures,marketingTiers,minimumPackMonths,offersFor,metaAdsOffer} from '@/lib/offers';
+import CrmToggle from './CrmToggle';
 import './marketing.css';
 
-export default function MarketingServices({choose}:{choose:(id:string)=>void}){
+export default function MarketingServices({choose,withCrm,onCrmChange}:{choose:(id:string)=>void;withCrm:boolean;onCrmChange:(value:boolean)=>void}){
   const {price,amount,currency}=useCurrency();
   const [mode,setMode]=useState<'marketing'|'pack'>('marketing');
   const [withAds,setWithAds]=useState(false);
-  const offers=offersFor(mode,withAds);
+  const offers=offersFor(mode,withAds,withCrm);
   return <section id="marketing" className="marketing-section">
     <div className="shell">
       <div className="marketing-intro">
@@ -36,12 +37,12 @@ export default function MarketingServices({choose}:{choose:(id:string)=>void}){
           <button type="button" data-track="marketing" aria-pressed={mode==='marketing'} onClick={()=>setMode('marketing')}><Megaphone size={18}/> Solo marketing</button>
           <button type="button" data-track="marketing_pack" aria-pressed={mode==='pack'} onClick={()=>setMode('pack')}><Monitor size={19}/> Web + marketing</button>
         </div>
-        <label className="marketing-ads-toggle">
+        <div className="marketing-addons">{mode==='pack'&&<CrmToggle checked={withCrm} onChange={onCrmChange} dark/>}<label className="marketing-ads-toggle">
           <input type="checkbox" checked={withAds} onChange={e=>setWithAds(e.target.checked)}/>
           <span><strong>Sumar Meta Ads</strong><small>+{price(advertising.bundledPrice)}/mes</small></span>
-        </label>
+        </label></div>
       </div>
-      <p className="marketing-mode-info" aria-live="polite">{mode==='pack'?<>Contratá al menos {minimumPackMonths} meses de marketing y accedé a un precio especial en el desarrollo de tu web. La web se paga una sola vez.</>:<>Planes mensuales para mantener tus redes activas, tengas o no página web.</>}</p>
+      <p className="marketing-mode-info" aria-live="polite">{mode==='pack'?<>Contratá al menos {minimumPackMonths} meses de marketing y accedé a un precio especial en el desarrollo de tu web. La web{withCrm?' y el CRM se pagan':' se paga'} una sola vez.</>:<>Planes mensuales para mantener tus redes activas, tengas o no página web.</>}</p>
       <CurrencyNote/>
       <div className="marketing-cards">
         {offers.map((offer,index)=>{
@@ -51,10 +52,11 @@ export default function MarketingServices({choose}:{choose:(id:string)=>void}){
             <p className="marketing-description">{tier.description}</p>
             <div className="marketing-price"><strong>{amount(offer.monthly)}</strong><span>{currency}/mes</span></div>
             <p className="marketing-price-note">{mode==='pack'?'Desde el segundo mes, manteniendo el plan · '+currency:'Abono mensual · '+currency}</p>
-            {mode==='pack'&&<div className="marketing-pack-summary"><div><span>Web (pago único)</span><span><del>{price(web.price)}</del> <b>{price(offer.webPrice)}</b></span></div><div className="marketing-first"><span>Primer mes</span><b>{price(offer.price)}</b></div></div>}
+            {mode==='pack'&&<div className="marketing-pack-summary"><div><span>Web (pago único)</span><span><del>{price(web.price)}</del> <b>{price(baseWebPrice(offer))}</b></span></div>{offer.crm&&<div><span>CRM (pago único)</span><b>+{price(crmAddon.price)}</b></div>}<div className="marketing-first"><span>Primer mes</span><b>{price(offer.price)}</b></div></div>}
             <div className="marketing-count"><strong>{tier.pieces}</strong><span>contenidos originales / mes<small>Hasta {tier.pieces*3} publicaciones en 3 redes</small></span></div>
             <ul className="marketing-card-features">
               {mode==='pack'&&<li><Check size={16}/>{web.name} incluido</li>}
+              {offer.crm&&<li className="marketing-card-ads"><Check size={16}/>CRM integrado incluido</li>}
               <li><Check size={16}/>Contenido, edición y programación</li>
               <li><Check size={16}/>Textos, hashtags y calendario</li>
               {index>0&&<li><Check size={16}/>Informe mensual de redes</li>}
@@ -68,6 +70,7 @@ export default function MarketingServices({choose}:{choose:(id:string)=>void}){
         <p>Una pieza puede adaptarse y publicarse en las tres redes. Los contenidos son totales, no por red. Edición con material del cliente o recursos autorizados, una revisión por pieza. Filmación y atención de mensajes no incluidas.</p>
         {withAds&&<p><strong>El presupuesto de anuncios se paga aparte.</strong> La gestión no garantiza ventas.</p>}
         {mode==='pack'&&<p>Dominio, hosting pago, mantenimiento e integraciones especiales se cotizan aparte. Confirmamos condiciones antes de contratar.</p>}
+        {mode==='pack'&&withCrm&&<p><strong>CRM:</strong> {crmAddon.conditions}</p>}
       </div>
       <details className="marketing-details"><summary>¿Qué incluye el marketing mensual? <ChevronDown size={19}/></summary><ul>{marketingFeatures.map(f=><li key={f}><Check size={16}/>{f}</li>)}<li><Check size={16}/>Informe mensual con Profesional y Premium</li></ul></details>
       <article id="publicidad" className="marketing-ad-panel">

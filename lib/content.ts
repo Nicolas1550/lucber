@@ -25,6 +25,7 @@ export const projects = [
 ] as const;
 export const faq = [
  ['¿Qué diferencia hay entre una landing y una landing con CMS?','Una landing presenta tu oferta y orienta a las personas hacia una acción. Con CMS, además podés modificar textos, imágenes y otros contenidos desde un panel, sin editar código.'],
+ ['¿Qué diferencia hay entre un CMS y un CRM?','El CMS te permite editar el contenido de tu web. El CRM integrado organiza consultas, clientes, seguimiento comercial, presupuestos y un portal básico de clientes. Podés sumarlo a cualquier desarrollo web con un pago único de implementación; alojamiento, mantenimiento e integraciones especiales se cotizan por separado.'],
  ['¿Puedo vender directamente desde mi página?','Sí. Desarrollamos catálogo, carrito e integración de pagos con Mercado Pago o pedidos por WhatsApp, según el alcance acordado. Podés probar ambas opciones en nuestras tiendas de demostración, sin cobros reales.'],
  ['¿El precio incluye dominio, hosting y mantenimiento?','Lo confirmamos antes de iniciar, en la propuesta comercial. El precio de cada servicio corresponde al desarrollo según el alcance acordado.'],
  ['¿La página funciona en celulares?','Sí. Diseñamos la experiencia para celulares, tablets y computadoras.'],

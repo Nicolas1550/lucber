@@ -3,14 +3,15 @@ import { useEffect,useRef,useState } from 'react';
 import dynamic from 'next/dynamic';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Menu,X,ArrowUpRight,ArrowDown,Check,Plus,Minus,Globe2,Smartphone,PanelTop,ShoppingBag,MessageCircle,Code2,ExternalLink,Layers,MousePointer2,MoveUpRight,Mail,ChevronDown,Monitor,SlidersHorizontal,CheckCircle2,ShieldCheck,UserRound } from 'lucide-react';
+import { Menu,X,ArrowUpRight,ArrowDown,Check,Plus,Minus,Globe2,Smartphone,PanelTop,ShoppingBag,MessageCircle,Code2,ExternalLink,Layers,MousePointer2,MoveUpRight,Mail,ChevronDown,Monitor,SlidersHorizontal,CheckCircle2,ShieldCheck,UserRound,UsersRound } from 'lucide-react';
 import Portfolio from './Portfolio';
 import SocialLinks from './SocialLinks';
 import SmartCalculator from './SmartCalculator';
 import MarketingServices from './MarketingServices';
 import GrowthHub from './GrowthHub';
+import CrmToggle from './CrmToggle';
 import {CurrencySwitch,CurrencyNote,useCurrency} from './CurrencyProvider';
-import {marketingTiers,commercialOffers,findOffer,offerPriceLabel} from '@/lib/offers';
+import {marketingTiers,commercialOffers,crmAddon,findOffer,offerPriceLabel,offersFor,offerWithCrm} from '@/lib/offers';
 import {LucberLogo} from './LucberLogo';
 import { business,plans,projects,wa,faq } from '@/lib/content';
 const Orbit=dynamic(()=>import('./Orbit'),{ssr:false});
@@ -37,15 +38,21 @@ function Hero(){
  <button aria-label="Mostrar otro proyecto" onClick={()=>setIndex((i+1)%projects.length)}><ArrowDown style={{transform:'rotate(-90deg)'}} size={20}/></button></div>
  <div className="hero-scroll"><a href="#proyectos"><span className="scroll-circle"><ArrowDown size={20}/></span> Deslizá para explorar</a><span>RÍO GRANDE · TIERRA DEL FUEGO</span></div></div>
  </section>}
-function Services({choose}:{choose:(id:string)=>void}){
- const {amount,currency}=useCurrency();
+function Services({choose,withCrm,onCrmChange}:{choose:(id:string)=>void;withCrm:boolean;onCrmChange:(value:boolean)=>void}){
+ const {amount,price,currency}=useCurrency();
+ const offers=offersFor('web',false,withCrm);
  return <section id="servicios" className="services-section"><div className="shell">
  <div className="section-label"><span/> SOLUCIONES DIGITALES</div>
  <div className="heading-row"><h2>Desarrollo web<br/><em>a tu medida.</em></h2><p>Pago único por el desarrollo de tu web.<br/><a className="text-action" href="#marketing">Conocé los packs con marketing <ArrowDown size={16}/></a></p></div>
- <div className="service-list">{plans.map((p,i)=>{const Icon=serviceIcons[i];return <article className={'service-row service-'+i} key={p.id}>
+ <section className={'service-crm-panel'+(withCrm?' crm-enabled':'')} aria-labelledby="service-crm-title">
+  <div className="service-crm-head"><span className="service-crm-icon"><UsersRound size={26}/></span><div><h3 id="service-crm-title">Tu web y tus clientes, conectados.</h3><p>Sumá un CRM privado a cualquiera de los tres servicios y organizá tu negocio desde un solo lugar.</p></div><CrmToggle checked={withCrm} onChange={onCrmChange}/></div>
+  <ul className="service-crm-features">{crmAddon.features.map(f=><li key={f}><Check size={15}/>{f}</li>)}</ul>
+  <p className="service-crm-scope">{crmAddon.conditions}</p>
+ </section>
+ <div className="service-list">{plans.map((p,i)=>{const Icon=serviceIcons[i],offer=offers[i];return <article className={'service-row service-'+i} key={p.id}>
  <div className="service-icon"><Icon size={35} strokeWidth={1.4}/></div><div className="service-name"><span>{p.label}</span><h3>{p.name}</h3><p>{p.description}</p></div>
- <ul className="service-features">{p.features.map(f=><li key={f}><Check size={16}/>{f}</li>)}</ul>
- <div className="service-price"><div><b>{amount(p.price)}</b><small>{currency}</small></div><button className={'button '+(i===1?'button-dark':'button-dark-outline')} onClick={()=>choose(p.id)}>Personalizar <ArrowDown size={15}/></button></div>
+ <ul className="service-features">{p.features.map(f=><li key={f}><Check size={16}/>{f}</li>)}{withCrm&&<li className="service-crm-included"><UsersRound size={16}/> CRM integrado incluido</li>}</ul>
+ <div className="service-price"><div className="service-price-main" aria-live="polite"><b>{amount(offer.price)}</b><small>{currency}</small></div>{withCrm&&<div className="service-crm-breakdown"><span>Web: {price(p.price)}</span><span>CRM: +{price(crmAddon.price)}</span></div>}<button className={'button '+(i===1?'button-dark':'button-dark-outline')} onClick={()=>choose(offer.id)}>Personalizar <ArrowDown size={15}/></button></div>
  </article>})}</div>
  <p className="service-terms">Confirmamos las funcionalidades, plazos, dominio, hosting y condiciones comerciales en una propuesta antes de iniciar.</p>
  </div></section>
@@ -75,8 +82,10 @@ function Contact({planId}:{planId:string}) {
 }
 function Footer(){return <footer className="footer"><div className="shell footer-top"><LucberLogo footer/><div className="footer-nav">{nav.map(([s,h])=><a key={h} href={h}>{s}</a>)}</div><a href={business.portfolio} target="_blank" rel="noopener noreferrer">Portfolio profesional <ExternalLink size={15}/></a></div><div className="shell footer-social"><SocialLinks footer/></div><div className="shell footer-bottom"><span>© {new Date().getFullYear()} Lucber Digital. {business.location}.</span><a href="/clientes/">Área de clientes</a><a href="/privacidad/">Privacidad y estadísticas</a><a href="#inicio">Volver arriba</a></div></footer>}
 export default function Home(){
- const [plan,setPlan]=useState('landing'),main=useRef<HTMLElement>(null);
+ const [plan,setPlanId]=useState('landing'),[withCrm,setWithCrm]=useState(false),main=useRef<HTMLElement>(null);
+ function setPlan(id:string){const offer=findOffer(id);if(!offer)return;if(offer.webPrice)setWithCrm(offer.crm);setPlanId(id)}
+ function toggleCrm(value:boolean,kind:'web'|'pack'){setWithCrm(value);setPlanId(current=>{const offer=findOffer(current);return offer?.webPrice?offerWithCrm(offer,value).id:offersFor(kind,false,value)[0].id})}
  function choose(id:string){setPlan(id);document.querySelector('#cotizador')?.scrollIntoView({behavior:'smooth',block:'start'});}
  useEffect(()=>{const mainEl=main.current;if(!mainEl)return;gsap.registerPlugin(ScrollTrigger);const mm=gsap.matchMedia();mm.add('(prefers-reduced-motion: no-preference)',()=>{const ctx=gsap.context(()=>{gsap.from('.hero-title > span',{y:56,opacity:0,stagger:.12,duration:.85,ease:'power3.out'});gsap.from('.hero-copy > p, .hero-actions, .hero-price',{opacity:0,y:20,stagger:.1,duration:.65,delay:.45});gsap.to('.process-track > div',{scaleX:1,ease:'none',scrollTrigger:{trigger:'.process-grid',start:'top 86%',end:'bottom 58%',scrub:true}});gsap.utils.toArray<HTMLElement>('.service-row, .bento, .process-step').forEach(el=>gsap.from(el,{y:26,opacity:0,duration:.6,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 92%',once:true}}))},mainEl);return()=>ctx.revert()});return()=>mm.revert()},[]);
- return <><a href="#main" className="skip-link">Saltar al contenido</a><Header/><main id="main" ref={main}><Hero/><div className="capability-strip"><div className="shell"><span><Globe2 size={19}/> DISEÑO WEB</span><span><ShoppingBag size={19}/> E-COMMERCE Y CMS</span><span><Layers size={19}/> MARKETING DIGITAL</span><span><MousePointer2 size={19}/> META ADS</span></div></div><Portfolio/><Services choose={choose}/><MarketingServices choose={choose}/><SmartCalculator planId={plan} setPlan={setPlan}/><GrowthHub/><Benefits/><About/><Process/><Faq/><Contact planId={plan}/></main><Footer/></>
+ return <><a href="#main" className="skip-link">Saltar al contenido</a><Header/><main id="main" ref={main}><Hero/><div className="capability-strip"><div className="shell"><span><Globe2 size={19}/> DISEÑO WEB</span><span><ShoppingBag size={19}/> E-COMMERCE Y CMS</span><span><Layers size={19}/> MARKETING DIGITAL</span><span><MousePointer2 size={19}/> META ADS</span></div></div><Portfolio/><Services choose={choose} withCrm={withCrm} onCrmChange={value=>toggleCrm(value,'web')}/><MarketingServices choose={choose} withCrm={withCrm} onCrmChange={value=>toggleCrm(value,'pack')}/><SmartCalculator planId={plan} setPlan={setPlan} withCrm={withCrm}/><GrowthHub/><Benefits/><About/><Process/><Faq/><Contact planId={plan}/></main><Footer/></>
 }
