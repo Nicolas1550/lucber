@@ -55,11 +55,11 @@ export default function LucberChat() {
   }
   async function submitLead(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
-    if(saving.current)return;
+    if(saving.current||sending.current)return;
     const data=new FormData(event.currentTarget);
     saving.current=true;setLeadBusy(true);setLeadError('');
     try {
-      const response=await fetch('/api/chat/lead/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:data.get('name'),contact:data.get('contact'),inquiry:data.get('inquiry'),consent:data.get('consent')==='on',includeConversation:data.get('conversation')==='on',messages:messages.slice(-6),attribution:clientAttribution()}),signal:AbortSignal.timeout(15000)});
+      const response=await fetch('/api/chat/lead/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:data.get('name'),contact:data.get('contact'),inquiry:data.get('inquiry'),consent:data.get('consent')==='on',channel:'chat',messages:messages.filter(m=>m!==welcome).slice(-40),attribution:clientAttribution()}),signal:AbortSignal.timeout(15000)});
       const result=await response.json();
       if(!response.ok||!result.ok){setLeadError(result.error||'No pudimos guardar tu solicitud.');return;}
       setLeadSent(true);
@@ -87,7 +87,7 @@ export default function LucberChat() {
             {error&&<div className="lc-error" role="alert">{error}</div>}
           </div>
           <div className="lc-actions">
-            <button data-track="chat_quote" onClick={()=>{setShowLead(true);setLeadError('');}}><ClipboardList size={15}/> Solicitar presupuesto</button>
+            <button data-track="chat_quote" disabled={busy} onClick={()=>{setShowLead(true);setLeadError('');}}><ClipboardList size={15}/> Solicitar presupuesto</button>
             <a href={wa('Hola Lucber Digital, quiero consultar sobre sus servicios.')} target="_blank" rel="noopener noreferrer"><MessageCircle size={15}/> WhatsApp <ArrowUpRight size={13}/></a>
           </div>
           <form className="lc-composer" onSubmit={e=>{e.preventDefault();void send(input);}}>
@@ -103,8 +103,8 @@ export default function LucberChat() {
               <label>Nombre <input name="name" placeholder="Tu nombre" required minLength={2} maxLength={100} autoComplete="name"/></label>
               <label>Email o teléfono <input name="contact" placeholder="Cómo podemos contactarte" required minLength={5} maxLength={160}/></label>
               <label>¿Qué necesitás? <textarea name="inquiry" rows={3} placeholder="Ej.: una tienda de indumentaria..." required minLength={3} maxLength={1200}/></label>
-              <label className="lc-check"><input type="checkbox" name="consent" required/> <span>Autorizo a Lucber Digital a guardar estos datos y contactarme por esta consulta.</span></label>
-              <label className="lc-check"><input type="checkbox" name="conversation"/> <span>Adjuntar los últimos mensajes del chat (opcional).</span></label>
+              <label className="lc-check"><input type="checkbox" name="consent" required/> <span>Autorizo a Lucber Digital a guardar estos datos junto con los últimos 40 mensajes del chat y contactarme por esta consulta.</span></label>
+              <p className="lc-disclaimer">La conversación se adjunta automáticamente al presupuesto para que el equipo conozca tu consulta. <a href="/privacidad/" target="_blank" rel="noreferrer">Privacidad</a></p>
               {leadError&&<div role="alert" className="lc-error">{leadError}</div>}
               <button data-track="quote_send" className="lc-submit" type="submit" disabled={leadBusy}>{leadBusy?'Guardando…':'Enviar solicitud'} <Send size={16}/></button>
             </form>

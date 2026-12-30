@@ -1,0 +1,14 @@
+export const ticketStatuses={open:'Abierta',working:'En proceso',resolved:'Resuelta'} as const;
+export const channels=['Instagram','Facebook','TikTok','Meta Ads','Web','Otro'] as const;
+export const sections=['activity','billing','support','brief','marketing'] as const;
+export type OpsSection=typeof sections[number];
+export type Charge={id:string;title:string;currency:'ARS'|'USD';amount_cents:string;paid_cents:string;due_on:string;notes:string;cancelled_at:string|null;created_at:string};
+export type Payment={id:string;charge_id:string;amount_cents:string;paid_on:string;reference:string;voided_at:string|null};
+export type Ticket={id:string;subject:string;details:string;priority:'normal'|'high';status:keyof typeof ticketStatuses;response:string;created_at:string;updated_at:string};
+export type Brief={description:string;audience:string;goals:string;style:string;links:string;assets:string;status:'submitted'|'reviewed';admin_note:string;submitted_at:string;reviewed_at:string|null};
+export type MarketingReport={id:string;month:string;channel:typeof channels[number];source:string;reach:string|null;impressions:string|null;interactions:string|null;clicks:string|null;leads:string|null;spend_cents:string|null;spend_currency:'ARS'|'USD';notes:string;visible:boolean;updated_at:string};
+export type Activity={key:string;kind:string;title:string;at:string;unread:boolean};
+export const todayAR=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+export const currencyAmount=(cents:string|number,currency:string)=>new Intl.NumberFormat('es-AR',{style:'currency',currency,currencyDisplay:'code',minimumFractionDigits:0,maximumFractionDigits:2}).format(Number(cents)/100);
+export const countText=(v:string|null)=>v===null?'—':Number(v).toLocaleString('es-AR');
+export const chargeState=(c:Charge)=>c.cancelled_at?'Anulado':Number(c.paid_cents)>=Number(c.amount_cents)?'Pagado':c.due_on<todayAR()?'Vencido':Number(c.paid_cents)>0?'Pago parcial':'Pendiente';

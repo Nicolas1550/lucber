@@ -125,3 +125,27 @@
 .workspace-file-icon{width:49px;min-height:54px;display:grid;justify-items:center;align-content:center;gap:4px;border-radius:8px;background:#233252;color:#b9caff;flex-shrink:0}.workspace-file-icon small{font-size:9px;font-weight:800}
 .workspace-file-info{flex:1;min-width:0;overflow-wrap:anywhere}.workspace-file-info h3{font-size:16px;margin-bottom:3px;letter-spacing:-.02em}.workspace-file-info p{color:#aaBAD8;font-size:11px;margin-bottom:6px}.workspace-file-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.workspace-danger{color:#f4a9ad}.workspace-admin-tabs{position:sticky;top:8px;z-index:2;background:#151b2b;box-shadow:0 8px 20px #0002}
 @media(max-width:760px){.workspace-chat-history{padding:11px;height:390px}.workspace-message{max-width:94%;padding:10px 11px}.workspace-file-row{flex-wrap:wrap}.workspace-file-info{flex-basis:calc(100% - 65px)}.workspace-file-actions{width:100%;justify-content:flex-start}.workspace-heading{gap:9px}.workspace-heading>div:nth-child(2){min-width:125px}.workspace-composer .growth-primary{padding:10px 13px}.workspace-chat-footer span{margin-left:0}.workspace-admin-tabs{position:static}.workspace-admin-tabs button{flex:1 1 auto;justify-content:center}}
+
+/* Private operations center */
+.ops-panel,.ops-view{min-width:0;display:grid;gap:20px}
+.ops-tabs{display:flex;flex-wrap:wrap;gap:8px}
+.ops-toolbar,.ops-payment{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ops-panel .growth-card-head{flex-wrap:wrap}
+.ops-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:10px}
+.ops-stat{padding:16px;border:1px solid rgba(151,166,221,.18);border-radius:12px;background:rgba(101,116,214,.08);display:grid;gap:8px;min-width:0}
+.ops-stat span,.ops-stat small,.ops-amounts small,.ops-event small{color:var(--growth-muted,#aab3c8);font-size:12px}
+.ops-stat strong{font-size:clamp(17px,2vw,24px);letter-spacing:-.035em;overflow-wrap:anywhere}
+.ops-editor{padding:18px;border:1px solid rgba(151,166,221,.22);border-radius:12px;background:rgba(101,116,214,.06)}
+.ops-feed{display:grid;gap:8px}
+.ops-event{display:flex;align-items:center;gap:14px;padding:14px;border-radius:10px;border:1px solid rgba(151,166,221,.14)}
+.ops-event.unread{border-color:rgba(125,145,255,.48);background:rgba(88,104,232,.10)}
+.ops-event>div{display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}
+.ops-event>i{height:8px;width:8px;background:#8199ff;border-radius:50%;flex:none}
+.ops-event>svg{color:#a6b6ff;flex:none}
+.ops-amounts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.ops-amounts>div{display:grid;gap:5px;overflow-wrap:anywhere}
+.ops-payment{border-top:1px solid rgba(151,166,221,.15);padding:10px 0;font-size:13px;overflow-wrap:anywhere}
+.ops-brief{display:grid;gap:12px}
+.ops-brief>div{padding:14px;border-radius:10px;border:1px solid rgba(151,166,221,.15)}
+.ops-brief p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--growth-muted,#aab3c8);margin:8px 0 0}
+@media(max-width:520px){.ops-panel{padding:14px}.ops-editor{padding:12px}.ops-amounts{grid-template-columns:1fr 1fr}.ops-tabs button{font-size:12px;padding:8px 10px}}

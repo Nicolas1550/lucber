@@ -14,9 +14,9 @@ const jsonHeaders = { 'Cache-Control': 'no-store' };
 export function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: jsonHeaders });
 }
-export async function readBody(request: Request): Promise<Record<string, unknown> | null> {
+export async function readBody(request: Request, maxBytes = 24_000): Promise<Record<string, unknown> | null> {
   if (!request.headers.get('content-type')?.toLowerCase().startsWith('application/json')) return null;
-  if (Number(request.headers.get('content-length') || 0) > 24_000) return null;
+  if (Number(request.headers.get('content-length') || 0) > maxBytes) return null;
   try {
     if (!request.body) return null;
     const reader = request.body.getReader();
@@ -26,7 +26,7 @@ export async function readBody(request: Request): Promise<Record<string, unknown
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 24_000) { await reader.cancel(); return null; }
+      if (size > maxBytes) { await reader.cancel(); return null; }
       raw += decoder.decode(value, { stream: true });
     }
     raw += decoder.decode();

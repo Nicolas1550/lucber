@@ -3,7 +3,7 @@ import { useEffect,useRef,useState } from 'react';
 import dynamic from 'next/dynamic';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Menu,X,ArrowUpRight,ArrowDown,Check,Plus,Minus,Globe2,Smartphone,PanelTop,ShoppingBag,MessageCircle,Code2,ExternalLink,Layers,MousePointer2,MoveUpRight,Mail,ChevronDown,Monitor,SlidersHorizontal,CheckCircle2,ShieldCheck } from 'lucide-react';
+import { Menu,X,ArrowUpRight,ArrowDown,Check,Plus,Minus,Globe2,Smartphone,PanelTop,ShoppingBag,MessageCircle,Code2,ExternalLink,Layers,MousePointer2,MoveUpRight,Mail,ChevronDown,Monitor,SlidersHorizontal,CheckCircle2,ShieldCheck,UserRound } from 'lucide-react';
 import Portfolio from './Portfolio';
 import SocialLinks from './SocialLinks';
 import SmartCalculator from './SmartCalculator';
@@ -19,7 +19,7 @@ const serviceIcons=[PanelTop,Layers,ShoppingBag];
 function Header(){
  const[open,setOpen]=useState(false);
  useEffect(()=>{if(!open)return;const handler=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler)},[open]);
- return <header className="header"><div className="shell nav-inner"><LucberLogo/><nav className={open?'nav-links open':'nav-links'} aria-label="Navegación principal">{nav.map(([label,href])=><a href={href} key={href} onClick={()=>setOpen(false)}>{label}</a>)}</nav><CurrencySwitch/><a href={wa('¡Hola Lucber Digital! Quiero consultar por sus servicios.')} className="nav-contact" aria-label="Hablemos por WhatsApp" target="_blank" rel="noopener noreferrer"><MessageCircle size={17}/> WhatsApp</a><button type="button" className="mobile-menu" aria-expanded={open} aria-label={open?'Cerrar menú':'Abrir menú'} onClick={()=>setOpen(!open)}>{open?<X size={25}/>:<Menu size={25}/>}</button></div></header>
+ return <header className="header"><div className="shell nav-inner"><LucberLogo/><nav className={open?'nav-links open':'nav-links'} aria-label="Navegación principal">{nav.map(([label,href])=><a href={href} key={href} onClick={()=>setOpen(false)}>{label}</a>)}<a className="nav-mobile-contact" href={wa("¡Hola Lucber Digital! Quiero consultar por sus servicios.")} target="_blank" rel="noopener noreferrer" onClick={()=>setOpen(false)}>WhatsApp</a></nav><CurrencySwitch/><a className="nav-client" href="/clientes/" aria-label="Área de clientes"><UserRound size={17}/><span>Clientes</span></a><a href={wa('¡Hola Lucber Digital! Quiero consultar por sus servicios.')} className="nav-contact" aria-label="Hablemos por WhatsApp" target="_blank" rel="noopener noreferrer"><MessageCircle size={17}/> WhatsApp</a><button type="button" className="mobile-menu" aria-expanded={open} aria-label={open?'Cerrar menú':'Abrir menú'} onClick={()=>setOpen(!open)}>{open?<X size={25}/>:<Menu size={25}/>}</button></div></header>
 }
 function Hero(){
  const {amount,currency}=useCurrency();
