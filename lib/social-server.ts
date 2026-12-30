@@ -46,7 +46,7 @@ function zPost(row:Obj,p:SocialPlatform,accountId:string):SocialPost|null{
  const postId=id(row._id||row.postId||row.id);const date=iso(row.publishedAt||row.scheduledFor||row.createdAt);
  if(!postId||!date)return null;
  const media=arr(row.mediaItems||row.media)[0]||{};
- return {id:'z:'+p+':'+postId,provider:'zernio',platform:p,caption:str(row.content||row.caption||row.text||row.title)||'Publicación sin texto',date,status:'published',url:cleanUrl(row.platformPostUrl||row.postUrl||row.url),thumbnail:cleanUrl(row.thumbnailUrl||row.thumbnail||media.thumbnail||media.thumbnailUrl||(media.type==='image'?media.url:null)),metrics:row.syncStatus==='pending'||row.syncStatus==='unavailable'?emptyMetrics():metrics(row.analytics||row.metrics),accountId,commentsId:postId};
+ return {id:'z:'+p+':'+postId,provider:'zernio',platform:p,caption:str(row.content||row.caption||row.text||row.title)||'Publicación sin texto',date,status:'published',url:cleanUrl(row.platformPostUrl||row.postUrl||row.url),thumbnail:cleanUrl(row.thumbnailUrl||row.thumbnail||media.thumbnail||media.thumbnailUrl||(media.type==='image'?media.url:null)),metrics:row.syncStatus==='pending'||row.syncStatus==='unavailable'?emptyMetrics():metrics(row.analytics||row.metrics),accountId,commentsId:id(row.platformPostId)||postId};
 }
 function fbPost(row:Obj):SocialPost|null{
  const postId=id(row.id),date=iso(row.timestamp||row.created_time);
