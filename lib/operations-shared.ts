@@ -1,8 +1,8 @@
 export const ticketStatuses={open:'Abierta',working:'En proceso',resolved:'Resuelta'} as const;
 export const channels=['Instagram','Facebook','TikTok','Meta Ads','Web','Otro'] as const;
-export const sections=['activity','billing','support','brief','marketing'] as const;
+export const sections=['activity','quotes','billing','support','brief','marketing'] as const;
 export type OpsSection=typeof sections[number];
-export type Charge={id:string;title:string;currency:'ARS'|'USD';amount_cents:string;paid_cents:string;due_on:string;notes:string;cancelled_at:string|null;created_at:string};
+export type Charge={id:string;quote_id?:string|null;title:string;currency:'ARS'|'USD';amount_cents:string;paid_cents:string;due_on:string;notes:string;cancelled_at:string|null;created_at:string};
 export type Payment={id:string;charge_id:string;amount_cents:string;paid_on:string;reference:string;voided_at:string|null};
 export type Ticket={id:string;subject:string;details:string;priority:'normal'|'high';status:keyof typeof ticketStatuses;response:string;created_at:string;updated_at:string};
 export type Brief={description:string;audience:string;goals:string;style:string;links:string;assets:string;status:'submitted'|'reviewed';admin_note:string;submitted_at:string;reviewed_at:string|null};

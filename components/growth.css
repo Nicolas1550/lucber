@@ -149,3 +149,26 @@
 .ops-brief>div{padding:14px;border-radius:10px;border:1px solid rgba(151,166,221,.15)}
 .ops-brief p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--growth-muted,#aab3c8);margin:8px 0 0}
 @media(max-width:520px){.ops-panel{padding:14px}.ops-editor{padding:12px}.ops-amounts{grid-template-columns:1fr 1fr}.ops-tabs button{font-size:12px;padding:8px 10px}}
+
+/* Private proposals and payments */
+.quote-method-status{display:flex;flex-wrap:wrap;gap:9px}
+.quote-method-status span{display:flex;align-items:center;gap:7px;background:#20283d;border:1px solid #3f4a66;padding:9px 12px;border-radius:9px;font-size:12px}
+.quote-card{display:grid;gap:15px}
+.quote-total{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:18px;background:linear-gradient(120deg,#222d66,#1c243b);border:1px solid #4b5ea3;border-radius:12px}
+.quote-total>div{display:grid;gap:6px}.quote-total span{font-size:12px;color:#bdc9e7}.quote-total strong{font-size:clamp(22px,4vw,36px);letter-spacing:-.06em}
+.quote-charge{display:grid;gap:12px;padding:18px;background:#121a2a;border:1px solid #43506e;border-radius:12px}
+.quote-charge-amount{font-size:25px;letter-spacing:-.035em}
+.quote-paid{color:#a4f0d2!important;background:#16453d!important}
+.quote-pay-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.quote-mp{display:inline-flex;align-items:center;justify-content:center;gap:9px;background:#079bdb;color:white;border:1px solid #48b9e7;border-radius:8px;padding:13px 16px;font-weight:750;cursor:pointer;font-size:13px}
+.quote-mp:hover{background:#0787c2}.quote-mp:disabled{opacity:.6;cursor:not-allowed}
+.quote-mp-disabled{display:flex;align-items:center;gap:8px;color:#bdc7dd;padding:12px;font-size:12px;border:1px solid #3a4763;border-radius:8px}
+.quote-transfer{display:grid;gap:12px;border:1px solid #4b5b80;background:#1a2437;padding:15px;border-radius:10px}
+.quote-account{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.quote-account span{width:100%;font-size:12px;color:#aab6d2}.quote-account strong{overflow-wrap:anywhere;font-size:14px;letter-spacing:.01em}
+@media(max-width:500px){.quote-charge{padding:12px}.quote-pay-actions{align-items:stretch;flex-direction:column}.quote-pay-actions>*{width:100%}.quote-total{padding:13px}}
+.quote-workspace,.quote-card,.quote-charge,.quote-transfer{min-width:0;grid-template-columns:minmax(0,1fr)}
+.quote-workspace .growth-card-head>*{min-width:0;overflow-wrap:anywhere}
+.quote-workspace .growth-tag{white-space:normal;max-width:100%;overflow-wrap:anywhere}
+.quote-workspace .portal-item-list{min-width:0;grid-template-columns:minmax(0,1fr)}
+.quote-workspace .portal-actions>*{max-width:100%;white-space:normal}
+.quote-workspace .quote-pay-actions>*{box-sizing:border-box;min-width:0;white-space:normal}
