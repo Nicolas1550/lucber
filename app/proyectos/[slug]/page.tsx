@@ -5,7 +5,7 @@ import type {Metadata} from 'next';
 import './case.css';
 import {LucberMark,LucberLogo} from '@/components/LucberLogo';
 export function generateStaticParams(){return projects.map(p=>({slug:p.slug}))}
-export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const p=projects.find(x=>x.slug===slug);return {title:p? p.name+' '+p.subtitle:'Proyecto',description:p?.description}}
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}):Promise<Metadata>{const {slug}=await params;const p=projects.find(x=>x.slug===slug);return {title:p? p.name+' '+p.subtitle:'Proyecto',description:p?.description,alternates:p?{canonical:'/proyectos/'+p.slug+'/'}:undefined}}
 export default async function Project({params}:{params:Promise<{slug:string}>}){
  const {slug}=await params;const p=projects.find(x=>x.slug===slug);if(!p)notFound();
  return <main className="case-page">
