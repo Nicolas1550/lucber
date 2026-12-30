@@ -12,3 +12,5 @@
 @media(max-width:720px){.ld-admin .ga-hero h2{font-size:29px}.ga-insight-strip>div{flex-basis:calc(100% - 42px)}.ga-insight-strip .la-secondary{margin-left:34px}.ga-section-title{gap:8px}.ga-section-title>div:first-child{flex-basis:190px}.ga-table th:first-child{max-width:185px}}
 
 .ga-currency-grid .ga-money-block strong{color:#304f81}
+
+.ld-admin .ga-ai-report p{margin:0;line-height:1.8;color:#294267}.ld-admin .ga-ai-report p+p{margin-top:15px}.ga-ai-report strong{font-weight:750;color:#244d93}
