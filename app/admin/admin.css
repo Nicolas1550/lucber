@@ -85,3 +85,34 @@
 @media(max-width:720px){.la-campaign-form{grid-template-columns:1fr}.la-generated-link{flex-wrap:wrap}}
 
 .la-client-nav{display:flex;align-items:center;gap:12px;color:inherit;font-size:13px;font-weight:700;padding:11px 13px;border-radius:8px}.la-client-nav:hover{background:#f0f3fa;color:#263b9d}
+/* CRM 2.0 — commercial workflow. The existing admin and portal styles remain intact. */
+.la-priority-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ld-admin .la-priority{display:flex;align-items:center;gap:12px;text-align:left;color:var(--la-text);background:#fff;border:1px solid var(--la-line);padding:16px;border-radius:12px}
+.la-priority>svg:first-child{color:#a76027}.la-priority>svg:last-child{margin-left:auto;color:#8c9cb4}.la-priority b{display:block;font-size:24px;line-height:1.1}.la-priority small{font-size:12px;color:var(--la-muted)}
+.la-board-card h2,.la-finance h2{display:flex;align-items:center;gap:9px}
+.la-board-card h2 svg,.la-finance h2 svg{color:var(--la-blue)}
+.la-board-tools{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:14px 0 18px}
+.la-board-tools>.la-field{width:min(440px,100%)}.la-board-tools .la-muted{font-size:11px}
+.la-board{display:grid;grid-template-columns:repeat(5,minmax(190px,1fr));gap:9px;overflow-x:auto;padding-bottom:9px;align-items:start}
+.la-board-column{min-width:0;background:#f3f6fa;border:1px solid #e0e7f1;border-radius:12px;min-height:230px;padding:10px;transition:background .2s,border .2s}
+.la-board-column.drop-target{background:#e6eeff;border:2px dashed #6288f3}
+.la-board-column-head{display:flex;align-items:center;gap:7px;margin:0 0 11px;padding:3px 1px}
+.la-board-column-head i{width:9px;height:9px;border-radius:50%;flex:none}
+.la-board-column-head b{font-size:12px;letter-spacing:-.01em}.la-board-column-head span{margin-left:auto;font-size:11px;color:var(--la-muted);background:#e3e9f3;border-radius:6px;padding:2px 7px}
+.la-board-cards{display:grid;gap:9px}.la-board-lead{background:#fff;border:1px solid #dce4ef;border-radius:9px;padding:11px;display:flex;flex-direction:column;gap:7px;box-shadow:0 2px 5px #203e710a;cursor:grab;min-width:0;overflow-wrap:anywhere}.la-board-lead.dragging{opacity:.5}
+.ld-admin .la-board-title{display:flex;text-align:left;align-items:start;justify-content:space-between;gap:6px;padding:0;font-size:13px;line-height:1.3}.la-board-title>svg{flex-shrink:0;color:var(--la-blue)}.la-board-title span{display:flex;align-items:center;gap:6px}.la-board-unread{background:#386aea;border-radius:50%;width:7px;height:7px;flex:none}
+.la-board-lead small{font-size:11px;color:var(--la-muted);line-height:1.3}.la-board-value,.la-board-date,.la-board-link{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#3f5c8d}
+.la-board-value svg,.la-board-date svg{flex:none}.la-board-date.due,.la-board-expired{color:#ab4539;background:#fcece9;border-radius:5px;padding:4px;font-size:10px;font-weight:700}.la-board-link{color:var(--la-blue)!important}
+.la-board-select{position:relative;margin-top:3px}.ld-admin .la-board-select select{width:100%;appearance:none;background:#f5f7fc;border:1px solid #d8e1f0;border-radius:6px;padding:7px 22px 7px 8px;color:var(--la-text);font-size:11px;font-weight:650}.la-board-select>svg{position:absolute;right:6px;top:9px;pointer-events:none;color:#6e819f}
+.la-board-empty{font-size:11px;color:#8696ae;border:1px dashed #d7e0eb;border-radius:6px;padding:14px;text-align:center}.ld-admin .la-board-more{width:100%;padding:10px 5px;color:var(--la-blue);font-size:12px;font-weight:700}
+.la-linked-project{display:grid;gap:9px;padding:12px;background:#edf5ff;border:1px solid #c4d7f2;border-radius:9px}.la-linked-project>span{display:flex;align-items:center;gap:8px;color:#2853a2}.la-linked-project small{color:#46638f}
+.la-convert-form{display:grid;gap:9px;padding:12px;background:#f6f9fe;border-radius:9px;border:1px solid var(--la-line)}.la-history{list-style:none;display:grid;gap:0;padding-left:4px}.la-history li{position:relative;display:flex;gap:10px;padding:0 0 16px 12px;border-left:1px solid #c8d6ee;margin-left:5px}.la-history li>i{position:absolute;left:-5px;top:3px;background:#517ce3;width:9px;height:9px;border-radius:50%;border:2px solid white;box-shadow:0 0 0 1px #a4b6d8}.la-history li b{font-size:12px}.la-history li p{font-size:12px;color:var(--la-muted);margin:3px 0}.la-history li small{font-size:10px;color:#7c8da5;overflow-wrap:anywhere}
+.la-finance{display:grid;gap:17px}.la-finance-toolbar{display:flex;align-items:center;gap:8px}.la-finance-toolbar label{font-size:12px;color:var(--la-muted);display:flex;align-items:center;gap:8px}
+.ld-admin .la-finance-toolbar input,.ld-admin .la-expense-form input,.ld-admin .la-expense-form select{min-height:39px;border:1px solid #cfdae9;border-radius:7px;background:#fff;color:var(--la-text);padding:8px 10px;width:100%;min-width:0}
+.la-finance-currencies{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:14px}.la-finance-currency{border:1px solid #dbe5f3;background:#f8faff;border-radius:13px;padding:18px;min-width:0}
+.la-finance-tag{background:#e1ebff;color:#2858c0;border-radius:6px;padding:4px 8px;font-weight:800;font-size:11px}
+.la-finance-net{display:grid;gap:6px;margin:16px 0}.la-finance-net span{font-size:12px;color:var(--la-muted)}.la-finance-net strong{font-size:clamp(21px,3vw,35px);letter-spacing:-.04em;line-height:1.2;overflow-wrap:anywhere;color:#137951}.la-finance-net strong.negative{color:#b53e3e}
+.la-finance-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-top:14px;border-top:1px solid #dce4f1}.la-finance-stats>div{display:grid;gap:5px;min-width:0}.la-finance-stats span{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--la-muted)}.la-finance-stats b{font-size:15px;overflow-wrap:anywhere}
+.la-expense-form{display:grid;grid-template-columns:1.3fr 1fr .6fr .8fr 1fr;gap:10px;padding:14px;background:#f7faff;border-radius:10px;border:1px solid var(--la-line);margin:0 0 15px;align-items:end}.la-expense-form label{display:grid;gap:5px;font-size:12px;font-weight:650}.la-expense-form button{grid-column:1/-1;justify-self:end}
+@media(max-width:1100px){.la-board{grid-template-columns:repeat(5,minmax(190px,1fr))}.la-expense-form{grid-template-columns:1fr 1fr 1fr}}
+@media(max-width:720px){.la-priority-grid,.la-finance-currencies{grid-template-columns:1fr}.la-board-tools{flex-direction:column;align-items:stretch}.la-board-tools .la-field{width:100%}.la-board{grid-template-columns:repeat(5,minmax(220px,1fr));scroll-snap-type:x proximity}.la-board-column{scroll-snap-align:start}.la-expense-form{grid-template-columns:1fr 1fr}.la-expense-form label:first-child{grid-column:1/-1}.la-finance-toolbar{flex-wrap:wrap}.la-sidebar nav .la-client-nav{font-size:11px;gap:5px;padding:9px 6px;justify-content:center}.la-sidebar nav .la-client-nav svg{width:15px}}

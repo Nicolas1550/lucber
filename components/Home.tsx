@@ -5,6 +5,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Menu,X,ArrowUpRight,ArrowDown,Check,Plus,Minus,Globe2,Smartphone,PanelTop,ShoppingBag,MessageCircle,Code2,ExternalLink,Layers,MousePointer2,MoveUpRight,Mail,ChevronDown,Monitor,SlidersHorizontal,CheckCircle2,ShieldCheck,UserRound,UsersRound } from 'lucide-react';
 import Portfolio from './Portfolio';
+import PublicNav from './PublicNav';
 import SocialLinks from './SocialLinks';
 import SmartCalculator from './SmartCalculator';
 import MarketingServices from './MarketingServices';
@@ -19,11 +20,6 @@ import { business,plans,projects,wa,faq } from '@/lib/content';
 const Orbit=dynamic(()=>import('./Orbit'),{ssr:false});
 const nav=[['Servicios','#servicios'],['Proyectos','#proyectos'],['Marketing','#marketing'],['Herramientas','#herramientas'],['Nosotros','#nosotros']];
 const serviceIcons=[PanelTop,Layers,ShoppingBag];
-function Header(){
- const[open,setOpen]=useState(false);
- useEffect(()=>{if(!open)return;const handler=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler)},[open]);
- return <header className="header"><div className="shell nav-inner"><LucberLogo/><nav className={open?'nav-links open':'nav-links'} aria-label="Navegación principal">{nav.map(([label,href])=><a href={href} key={href} onClick={()=>setOpen(false)}>{label}</a>)}<a className="nav-mobile-contact" href="#cotizador" onClick={()=>setOpen(false)}>Cotizar proyecto</a><a className="nav-mobile-contact" href="#contacto" onClick={()=>setOpen(false)}>Contacto</a></nav><CurrencySwitch/><a className="nav-client" href="/clientes/" aria-label="Área de clientes"><UserRound size={17}/><span>Clientes</span></a><a href="#cotizador" className="nav-contact nav-quote" data-track="quote">Cotizar <ArrowUpRight size={16}/></a><button type="button" className="mobile-menu" aria-expanded={open} aria-label={open?'Cerrar menú':'Abrir menú'} onClick={()=>setOpen(!open)}>{open?<X size={25}/>:<Menu size={25}/>}</button></div></header>
-}
 function Hero(){
  const {amount,currency}=useCurrency();
  const [i,setIndex]=useState(0);
@@ -90,5 +86,5 @@ export default function Home(){
  function toggleCrm(value:boolean,kind:'web'|'pack'){setWithCrm(value);setPlanId(current=>{const offer=findOffer(current);return offer?.webPrice?offerWithCrm(offer,value).id:offersFor(kind,false,value)[0].id})}
  function choose(id:string){setPlan(id);document.querySelector('#cotizador')?.scrollIntoView({behavior:'smooth',block:'start'});}
  useEffect(()=>{const mainEl=main.current;if(!mainEl)return;gsap.registerPlugin(ScrollTrigger);const mm=gsap.matchMedia();mm.add('(prefers-reduced-motion: no-preference)',()=>{const ctx=gsap.context(()=>{gsap.from('.hero-title > span',{y:56,opacity:0,stagger:.12,duration:.85,ease:'power3.out'});gsap.from('.hero-copy > p, .hero-actions, .hero-price',{opacity:0,y:20,stagger:.1,duration:.65,delay:.45});gsap.to('.process-track > div',{scaleX:1,ease:'none',scrollTrigger:{trigger:'.process-grid',start:'top 86%',end:'bottom 58%',scrub:true}});gsap.utils.toArray<HTMLElement>('.service-row, .bento, .process-step').forEach(el=>gsap.from(el,{y:26,opacity:0,duration:.6,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 92%',once:true}}))},mainEl);return()=>ctx.revert()});return()=>mm.revert()},[]);
- return <><a href="#main" className="skip-link">Saltar al contenido</a><Header/><main id="main" ref={main} className="home-v2"><Hero/><div className="capability-strip"><div className="shell"><a href="/servicios/landing-page/"><Globe2 size={19}/> DISEÑO WEB</a><a href="/servicios/ecommerce/"><ShoppingBag size={19}/> E-COMMERCE</a><a href="/servicios/crm/"><UsersRound size={19}/> CRM Y GESTIÓN</a><a href="/servicios/marketing/"><Layers size={19}/> MARKETING</a><a href="/servicios/meta-ads/"><MousePointer2 size={19}/> META ADS</a></div></div><Services choose={choose} withCrm={withCrm} onCrmChange={value=>toggleCrm(value,'web')}/><Portfolio/><MarketingServices choose={choose} withCrm={withCrm} onCrmChange={value=>toggleCrm(value,'pack')}/><IndustrySolutions/><SmartCalculator planId={plan} setPlan={setPlan} withCrm={withCrm}/><GrowthHub/><About/><Process/><Faq/><Contact planId={plan}/></main><Footer/></>
+ return <><a href="#main" className="skip-link">Saltar al contenido</a><PublicNav home/><main id="main" ref={main} className="home-v2"><Hero/><div className="capability-strip"><div className="shell"><a href="/servicios/landing-page/"><Globe2 size={19}/> DISEÑO WEB</a><a href="/servicios/ecommerce/"><ShoppingBag size={19}/> E-COMMERCE</a><a href="/servicios/crm/"><UsersRound size={19}/> CRM Y GESTIÓN</a><a href="/servicios/marketing/"><Layers size={19}/> MARKETING</a><a href="/servicios/meta-ads/"><MousePointer2 size={19}/> META ADS</a></div></div><Services choose={choose} withCrm={withCrm} onCrmChange={value=>toggleCrm(value,'web')}/><Portfolio/><MarketingServices choose={choose} withCrm={withCrm} onCrmChange={value=>toggleCrm(value,'pack')}/><IndustrySolutions/><SmartCalculator planId={plan} setPlan={setPlan} withCrm={withCrm}/><GrowthHub/><About/><Process/><Faq/><Contact planId={plan}/></main><Footer/></>
 }

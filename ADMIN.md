@@ -18,7 +18,7 @@ Entrá a `/admin/`. Ingresá el correo autorizado, solicitá el código de seis 
 Para dar acceso a otro administrativo: creá su cuenta en Neon Auth → Users, agregá el correo a ADMIN_EMAILS separado por comas y redeploy. Retirá un correo y redeploy para revocar su acceso al panel; también revocá sus sesiones en Neon Auth. Todos los autorizados pueden gestionar oportunidades; en esta versión no hay roles distintos ni invitaciones desde el panel. Neon Auth usa inicialmente su proveedor de correo compartido; para uso productivo, configurá un SMTP propio (por ejemplo el mismo Resend, smtp.resend.com, puerto 587, usuario resend y la API key como contraseña); el código de un solo uso evita la redirección entre el correo y el navegador. Desactivá Allow Localhost en Neon al terminar las pruebas locales.
 
 ## 3. CRM y alertas
-Una solicitud aceptada se conserva en Neon aunque falle el correo. El panel tiene nuevos mensajes sin leer, contactos, consulta, conversación si fue autorizada, notas, cinco etapas comerciales y estado del aviso por correo. La tabla muestra 50 consultas por página; búsqueda/filtro operan sobre la página visible.
+Una solicitud aceptada se conserva en Neon aunque falle el correo. El panel tiene nuevos mensajes sin leer, contactos, consulta, conversación si fue autorizada, notas, cinco etapas comerciales y estado del aviso por correo. La tabla muestra 50 consultas por página; búsqueda y filtros se aplican a todas las consultas desde el servidor.
 
 Para recibir notificaciones al correo indicado:
 1. Abrí https://resend.com/ y verificá un dominio remitente siguiendo sus instrucciones DNS. Creá una API key con permiso de envío.
@@ -38,3 +38,11 @@ La analítica tiene un tope de protección de 150 eventos por visitante/día y 5
 
 ## Módulo comercial nuevo
 Para cotizador ampliado, propuestas PDF, fechas de seguimiento y enlaces UTM, consultá COMERCIAL.md. La migración adicional es db/commercial.sql. No hay nuevas variables de entorno.
+
+
+## CRM 2.0
+- **Oportunidades:** tablero con las cinco etapas actuales, búsqueda global y paginación por etapa. Arrastrá o seleccioná una etapa para modificarla. Los seguimientos vencidos y propuestas expiradas se muestran en el resumen y los filtros.
+- **Proyecto y cliente:** desde una consulta Ganada, podés crear un borrador privado o vincular un proyecto existente del mismo correo. Revisá los datos en Portal de clientes antes de habilitar el acceso; no se envía correo ni se cobra al vincular. Cada consulta tiene como máximo un proyecto asociado.
+- **Historial:** conserva cambios de etapa, notas, seguimientos, presupuestos y vínculos desde esta versión; no reconstruye cambios anteriores.
+- **Finanzas:** cobros registrados en el portal por mes, saldos pendientes y gastos manuales por moneda. Anular un gasto conserva el registro. No representa un saldo bancario, ganancia contable o factura fiscal.
+- Migración aditiva: `db/crm-v2.sql`, después de las migraciones del portal y comercial. Sin nuevas variables de entorno. Los recordatorios son internos al CRM, no envían correos automáticamente.

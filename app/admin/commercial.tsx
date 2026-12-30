@@ -6,7 +6,7 @@ import {money} from '@/lib/content';
 import {findOffer,offerConditions} from '@/lib/offers';
 export type CommercialLeadData={id:string,created_at:string,name:string,contact:string,inquiry:string,status:'new'|'contacted'|'quoted'|'won'|'lost',lead_channel:'chat'|'calculator'|'contact',attribution_source:string,attribution_campaign:string,attribution_content:string,requested_service:string|null,requested_options:QuoteOption[],estimated_base:number|null,business_name:string,follow_up_on:string|null,last_contact_at:string|null,proposal_title:string|null,proposal_amount:number|null,proposal_scope:string|null,proposal_valid_until:string|null,proposal_updated_at:string|null};
 export type AttributionRow={source:string,campaign:string,content:string,views:number,leads:number,won:number};
-export type CommercialStats={proposals:number,due:number,won_value:string,open_value:string};
+export type CommercialStats={proposals:number,due:number,won_value:string,open_value:string;expired:number};
 const sourceLabel=(s:string)=>sources[s as Source]||'Sin atribución';
 const displayDay=(s:string)=>s.split('-').reverse().join('/');
 export function CommercialSummary({stats,followups,onOpen}:{stats:CommercialStats,followups:CommercialLeadData[],onOpen:(id:string)=>void}){

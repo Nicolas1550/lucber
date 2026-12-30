@@ -4,7 +4,7 @@ import {servicePages,serviceHref,quoteHref,type ServicePage} from '@/lib/service
 import {plans} from '@/lib/content';
 import {crmAddon,marketingTiers,advertising} from '@/lib/offers';
 import {CurrencySwitch,CurrencyNote,useCurrency} from './CurrencyProvider';
-import {LucberLogo} from './LucberLogo';
+import PublicNav from './PublicNav';
 const icons={web:Globe,cms:Layers,store:ShoppingBag,crm:LayoutDashboard,marketing:CalendarDays,ads:Target};
 function ServiceVisual({service}:{service:ServicePage}){
  if(service.image)return <div className="sd-visual sd-photo"><img src={service.image} alt={service.imageAlt}/><div className="sd-photo-label"><span><MonitorSmartphone size={17}/> {service.name}</span><small>Experiencia profesional / demostración</small></div></div>;
@@ -14,7 +14,7 @@ function ServiceVisual({service}:{service:ServicePage}){
 }
 export default function ServiceDetail({slug}:{slug:string}){
  const service=servicePages.find(s=>s.slug===slug)!;const {price}=useCurrency();const Icon=icons[service.visual];
- return <div className="growth-app service-page"><header className="growth-header"><div className="growth-wrap"><LucberLogo/><div className="growth-header-links"><a href="/#servicios"><ArrowLeft size={16}/> <span>Servicios</span></a><CurrencySwitch/><a className="growth-client-link" href="/clientes/">Área clientes <ArrowUpRight size={15}/></a></div></div></header><main className="growth-wrap service-main">
+ return <div className="growth-app service-page"><PublicNav/><main className="growth-wrap service-main">
  <div className="sd-breadcrumb"><a href="/">Inicio</a><span>/</span><a href="/#servicios">Servicios</a><span>/</span><span>{service.name}</span></div>
  <section className="sd-hero"><div className="sd-hero-copy"><span className="growth-eyebrow"><Icon size={17}/> {service.name}</span><h1>{service.headline}</h1><p>{service.description}</p><div className="sd-price"><span>{slug==='crm'?'Sumalo a tu web por':'Desde'}</span><strong>{price(service.price)}</strong><small>{service.billing}</small></div><div className="sd-actions"><a className="growth-primary" href={quoteHref(service.offer)}>Cotizar {slug==='crm'?'web + CRM':'este servicio'} <ArrowUpRight size={18}/></a><a className="growth-secondary" href={service.demo}>{service.demoLabel} <ArrowRight size={17}/></a></div><CurrencyNote/>{slug==='crm'&&<p className="sd-fine">{crmAddon.conditions}</p>}{slug==='meta-ads'&&<p className="sd-fine">Inversión publicitaria no incluida. No garantizamos ventas.</p>}</div><ServiceVisual service={service}/></section>
  <section className="sd-section sd-two"><div className="growth-panel"><span className="growth-eyebrow"><Check size={17}/> Alcance</span><h2>Qué incluye</h2><ul className="growth-checks">{service.benefits.map(x=><li key={x}><Check size={17}/>{x}</li>)}</ul></div><div className="growth-panel"><span className="growth-eyebrow"><Target size={17}/> Para quién</span><h2>¿Es para tu negocio?</h2><ul className="growth-checks">{service.fit.map(x=><li key={x}><ArrowRight size={17}/>{x}</li>)}</ul></div></section>

@@ -1,5 +1,5 @@
 'use client';
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useState,useRef} from 'react';
 import ProjectOperations,{useProjectActivity} from './ProjectOperations';
 import {Bell,ArrowLeft,ArrowUpRight,CheckCircle2,FileText,MessageCircle,Paperclip,Plus,RefreshCw,Save,ShieldCheck,Users} from 'lucide-react';
 import {phases,kinds,states,niceDate,type Project,type Item,type Phase,type Kind} from '@/lib/portal-shared';
@@ -13,10 +13,11 @@ export default function AdminClientProjects(){
  const [projects,setProjects]=useState<Project[]>([]),[items,setItems]=useState<Item[]>([]),[draft,setDraft]=useState<Draft>(newProject),[itemDraft,setItemDraft]=useState<ItemDraft|null>(null),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [workspaceView,setWorkspaceView]=useState<'project'|'files'|'messages'|'operations'>('project');
  const {unreads,reload:reloadUnread}=useProjectUnreads(true);
+ const initialized=useRef(false);
  const selected=projects.find(p=>p.id===draft.id);
  const {count:activityCount,reload:reloadActivity}=useProjectActivity(draft.id,true);
  const currentItems=items.filter(i=>i.project_id===draft.id);
- const load=useCallback(async()=>{setLoading(true);try{const r=await fetch('/api/admin/clientes/',{cache:'no-store'});const data=await r.json();if(!r.ok)throw Error(data.error||'Error de conexión.');setProjects(data.projects);setItems(data.items);return true;}catch(e){setError(e instanceof Error?e.message:'No pudimos conectar.');return false;}finally{setLoading(false)}},[]);
+ const load=useCallback(async()=>{setLoading(true);try{const r=await fetch('/api/admin/clientes/'+(new URLSearchParams(window.location.search).get('proyecto')?'?id='+encodeURIComponent(new URLSearchParams(window.location.search).get('proyecto')||''):''),{cache:'no-store'});const data=await r.json();if(!r.ok)throw Error(data.error||'Error de conexión.');setProjects(data.projects);setItems(data.items);if(!initialized.current){initialized.current=true;const requested=new URLSearchParams(window.location.search).get('proyecto');const p=(data.projects as Project[]).find(p=>p.id===requested);if(p){setWorkspaceView('project');setDraft({id:p.id,client_email:p.client_email||'',business_name:p.business_name,title:p.title,service:p.service,phase:p.phase,progress:p.progress,summary:p.summary,next_step:p.next_step,active:p.active!==false})}else if(requested)setError('No se encontró el proyecto solicitado.')}return true;}catch(e){setError(e instanceof Error?e.message:'No pudimos conectar.');return false;}finally{setLoading(false)}},[]);
  useEffect(()=>{void load()},[load]);
  function choose(p:Project){setWorkspaceView('project');setDraft({id:p.id,client_email:p.client_email||'',business_name:p.business_name,title:p.title,service:p.service,phase:p.phase,progress:p.progress,summary:p.summary,next_step:p.next_step,active:p.active!==false});setItemDraft(null);setError('');setNotice('');}
  async function save(payload:object){setBusy(true);setNotice('');setError('');try{const r=await fetch('/api/admin/clientes/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await r.json();if(!r.ok)throw Error(data.error||'No se guardaron los cambios.');const refreshed=await load();setNotice(refreshed?'Cambios guardados.':'Los cambios se guardaron, pero no pudimos actualizar la lista.');return data;}catch(e){setError(e instanceof Error?e.message:'No pudimos conectar.');return null;}finally{setBusy(false)}}

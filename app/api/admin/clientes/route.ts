@@ -5,15 +5,16 @@ import {json,readBody,validOrigin} from '@/lib/chat-server';
 import {cleanText,normalizedEmail,isId,phases,kinds,states} from '@/lib/portal-shared';
 import {validDate} from '@/lib/commercial-shared';
 export const dynamic='force-dynamic';
-export async function GET(){
+export async function GET(request:Request){
  if(!await adminSession())return json({error:'Iniciá sesión.'},401);
  try{
-  const sql=database();
-  const [projects,items]=await Promise.all([
+  const sql=database(),candidate=new URL(request.url).searchParams.get('id'),id=isId(candidate)?candidate:null;
+  const [projects,items,target]=await Promise.all([
    sql`SELECT id::text,client_email,business_name,title,service,phase,progress,summary,next_step,active,updated_at FROM public.lucber_client_projects ORDER BY updated_at DESC,id DESC LIMIT 200`,
-   sql`SELECT id::text,project_id::text,kind,title,details,channel,due_on::text,state,client_note,reviewed_at,visible,updated_at FROM public.lucber_client_items WHERE project_id IN (SELECT id FROM public.lucber_client_projects ORDER BY updated_at DESC,id DESC LIMIT 200) ORDER BY due_on NULLS LAST,id DESC`
+   sql`SELECT id::text,project_id::text,kind,title,details,channel,due_on::text,state,client_note,reviewed_at,visible,updated_at FROM public.lucber_client_items WHERE project_id IN (SELECT id FROM public.lucber_client_projects ORDER BY updated_at DESC,id DESC LIMIT 200) OR project_id=${id}::bigint ORDER BY due_on NULLS LAST,id DESC`,
+   sql`SELECT id::text,client_email,business_name,title,service,phase,progress,summary,next_step,active,updated_at FROM public.lucber_client_projects WHERE id=${id}::bigint`
   ]);
-  return json({projects,items});
+  return json({projects:target.length&&!projects.some(p=>p.id===target[0].id)?[target[0],...projects]:projects,items});
  }catch{return json({error:'No se pudieron cargar los proyectos.'},503);}
 }
 export async function POST(request:Request){
