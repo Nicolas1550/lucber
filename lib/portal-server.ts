@@ -24,3 +24,18 @@ export async function clientData(email:string){
  ]);
  return {projects,items};
 }
+
+// Called only from the verified admin project handler. No public signup, no
+// management API key, and never assign an elevated Auth role to a client.
+export async function ensureClientAuth(email:string,name:string){
+ const sql=database();
+ const exists=async()=>{const rows=await sql`SELECT 1 FROM neon_auth."user" WHERE lower(email)=${email} LIMIT 1`;return rows.length>0;};
+ if(await exists())return true;
+ try{
+  const result=await getAuth().admin.createUser({email,name,role:'user'});
+  // Handle concurrent attempts and verify the durable identity without assuming
+  // that an API response alone means provisioning succeeded.
+  if(result.error)return await exists();
+  return await exists();
+ }catch{return await exists().catch(()=>false);}
+}

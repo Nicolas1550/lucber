@@ -1,4 +1,5 @@
 import {adminSession} from '@/lib/admin-auth';
+import {ensureClientAuth} from '@/lib/portal-server';
 import {database} from '@/lib/metrics-server';
 import {json,readBody,validOrigin} from '@/lib/chat-server';
 import {cleanText,normalizedEmail,isId,phases,kinds,states} from '@/lib/portal-shared';
@@ -25,6 +26,8 @@ export async function POST(request:Request){
    const email=normalizedEmail(b.client_email),business=cleanText(b.business_name,100,2),title=cleanText(b.title,120,2),service=cleanText(b.service,120,2),summary=cleanText(b.summary??'',2000),next=cleanText(b.next_step??'',500);
    if(!email||!business||!title||!service||summary===null||next===null||typeof b.phase!=='string'||!Object.hasOwn(phases,b.phase)||typeof b.progress!=='number'||!Number.isInteger(b.progress)||b.progress<0||b.progress>100||typeof b.active!=='boolean')return json({error:'Revisá los campos del proyecto.'},400);
    if(b.id!=null&&!isId(b.id))return json({error:'Proyecto inválido.'},400);
+   if(b.id){const matching=await sql`SELECT 1 FROM public.lucber_client_projects WHERE id=${String(b.id)}::bigint AND client_email=${email}`;if(!matching.length)return json({error:'Proyecto no encontrado. El correo de acceso no se puede modificar.'},409);}
+   if(b.active&&!await ensureClientAuth(email,business))return json({error:'No pudimos habilitar la cuenta del cliente. Volvé a iniciar sesión como administrador y reintentá, o guardá el proyecto sin habilitar el acceso.'},503);
    const rows=b.id?
     await sql`UPDATE public.lucber_client_projects SET business_name=${business},title=${title},service=${service},phase=${b.phase},progress=${b.progress},summary=${summary},next_step=${next},active=${b.active},updated_at=now() WHERE id=${String(b.id)}::bigint AND client_email=${email} RETURNING id::text`:
     await sql`INSERT INTO public.lucber_client_projects(client_email,business_name,title,service,phase,progress,summary,next_step,active) VALUES(${email},${business},${title},${service},${b.phase},${b.progress},${summary},${next},${b.active}) RETURNING id::text`;
