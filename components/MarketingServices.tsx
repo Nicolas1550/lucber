@@ -18,7 +18,7 @@ export default function MarketingServices({choose,withCrm,onCrmChange}:{choose:(
         <div>
           <div className="section-label"><span/> MARKETING DIGITAL</div>
           <h2>Que tu marca<br/><em>no pase desapercibida<span className="period">.</span></em></h2>
-          <p>Nos ocupamos de crear, diseñar y publicar tu contenido. Vos te enfocás en tu negocio. Sumá una web o campañas publicitarias cuando quieras dar el siguiente paso.</p>
+          <p>Nos ocupamos de crear, diseñar y publicar tu contenido. Vos te enfocás en tu negocio. Sumá una web o campañas publicitarias cuando quieras dar el siguiente paso.</p><div className="marketing-v2-links"><a className="text-action" href="/servicios/marketing/">Ver el servicio <ArrowUpRight size={15}/></a><a className="text-action" href="/demos/marketing/">Explorar demo <ArrowUpRight size={15}/></a></div>
         </div>
         <div className="marketing-visual" aria-label="Creamos contenido, lo publicamos y analizamos su rendimiento">
           <div className="marketing-visual-top"><span><CalendarDays size={18}/> Tu estrategia mensual</span><span className="marketing-visual-dot"/></div>
@@ -52,7 +52,7 @@ export default function MarketingServices({choose,withCrm,onCrmChange}:{choose:(
             <p className="marketing-description">{tier.description}</p>
             <div className="marketing-price"><strong>{amount(offer.monthly)}</strong><span>{currency}/mes</span></div>
             <p className="marketing-price-note">{mode==='pack'?'Desde el segundo mes, manteniendo el plan · '+currency:'Abono mensual · '+currency}</p>
-            {mode==='pack'&&<div className="marketing-pack-summary"><div><span>Web (pago único)</span><span><del>{price(web.price)}</del> <b>{price(baseWebPrice(offer))}</b></span></div>{offer.crm&&<div><span>CRM (pago único)</span><b>+{price(crmAddon.price)}</b></div>}<div className="marketing-first"><span>Primer mes</span><b>{price(offer.price)}</b></div></div>}
+            {mode==='pack'&&<div className="marketing-pack-summary"><div><span>Web (pago único)</span><span><del>{price(web.price)}</del> <b>{price(baseWebPrice(offer))}</b></span></div>{offer.crm&&<div><span>CRM (pago único)</span><b>+{price(crmAddon.price)}</b></div>}<div className="marketing-first"><span>Primer mes</span><b>{price(offer.price)}</b></div><div className="marketing-minimum"><span>Total de los {minimumPackMonths} meses</span><b>{price(offer.price+offer.monthly*(minimumPackMonths-1))}</b></div></div>}
             <div className="marketing-count"><strong>{tier.pieces}</strong><span>contenidos originales / mes<small>Hasta {tier.pieces*3} publicaciones en 3 redes</small></span></div>
             <ul className="marketing-card-features">
               {mode==='pack'&&<li><Check size={16}/>{web.name} incluido</li>}
@@ -82,7 +82,7 @@ export default function MarketingServices({choose,withCrm,onCrmChange}:{choose:(
           <span>Solo gestión publicitaria</span><strong>{amount(advertising.price)}<small>{currency}/mes</small></strong>
           <div><span>Con cualquier plan de marketing</span><b>+{price(advertising.bundledPrice)} <small>/mes</small></b></div>
           <p>La inversión publicitaria se paga directamente a Meta, por separado. No se garantizan resultados.</p>
-          <button type="button" className="button button-accent" data-track="meta_ads" onClick={()=>choose(metaAdsOffer.id)}>Cotizar publicidad <ArrowUpRight size={18}/></button>
+          <button type="button" className="button button-accent" data-track="meta_ads" onClick={()=>choose(metaAdsOffer.id)}>Cotizar publicidad <ArrowUpRight size={18}/></button><a className="text-action" href="/servicios/meta-ads/">Detalles de Meta Ads <ArrowUpRight size={15}/></a>
         </div>
       </article>
     </div>

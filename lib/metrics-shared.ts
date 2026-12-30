@@ -1,6 +1,6 @@
-export const pages=['/','/demos/veta','/demos/pulso','/demos/cms','/demos/north','/demos/marketing','/herramientas/diagnostico','/herramientas/auditoria','/proyectos/veta','/proyectos/pulso','/proyectos/botic','/proyectos/cms'] as const;
+export const pages=['/','/demos/veta','/demos/pulso','/demos/cms','/demos/north','/demos/marketing','/demos/crm','/servicios/landing-page','/servicios/cms','/servicios/ecommerce','/servicios/crm','/servicios/marketing','/servicios/meta-ads','/herramientas/diagnostico','/herramientas/auditoria','/proyectos/veta','/proyectos/pulso','/proyectos/botic','/proyectos/cms'] as const;
 export const targets={
-  diagnostic:'Diagnóstico digital',audit:'Auditoría web',marketing_demo:'Demo de marketing',tools:'Herramientas digitales',
+  diagnostic:'Diagnóstico digital',audit:'Auditoría web',marketing_demo:'Demo de marketing',crm_demo:'Demo CRM',tools:'Herramientas digitales',
   marketing:'Marketing y planes',marketing_pack:'Pack web + marketing',meta_ads:'Campañas Meta Ads',services:'Ver servicios y precios',projects:'Ver proyectos',quote:'Cotizador / personalizar',contact:'Contacto',about:'Nosotros',faq:'Preguntas frecuentes',home:'Inicio',
   whatsapp:'WhatsApp',email:'Correo',instagram:'Instagram',facebook:'Facebook',linkedin:'LinkedIn',portfolio:'Portfolio',demo:'Ver demo',case:'Ver proyecto',
   chat:'Abrir chat',chat_quote:'Solicitar presupuesto',chat_send:'Enviar consulta al chat',chat_reset:'Reiniciar chat',chat_close:'Cerrar chat',quote_send:'Enviar solicitud',
@@ -17,6 +17,8 @@ export function classify(el:HTMLElement):Target {
   if(/instagram\.com/.test(href))return 'instagram';
   if(/facebook\.com/.test(href))return 'facebook';
   if(/linkedin\.com/.test(href))return 'linkedin';
+  if(href.startsWith('/demos/crm'))return 'crm_demo';
+  if(href.startsWith('/servicios/'))return 'services';
   if(href.startsWith('/demos/'))return 'demo';
   if(href.startsWith('/proyectos/'))return 'case';
   const anchor=href.split('#')[1];
