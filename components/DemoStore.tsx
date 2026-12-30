@@ -1,9 +1,10 @@
 'use client';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {ArrowLeft,ShoppingBag,Search,Plus,Minus,X,Trash2,Check,ChevronDown,MessageCircle,Wallet,ShieldCheck,CheckCircle2,Copy,Headphones,Keyboard,Lamp,Armchair,Leaf,Cable,SlidersHorizontal} from 'lucide-react';
+import {ArrowLeft,ArrowUpRight,Heart,ShoppingBag,Search,Plus,Minus,X,Trash2,Check,ChevronDown,MessageCircle,Wallet,ShieldCheck,CheckCircle2,Copy,Headphones,Keyboard,Lamp,Armchair,Leaf,Cable,SlidersHorizontal} from 'lucide-react';
 import {stores,type Product} from '@/lib/demo-stores';
 import {CurrencySwitch,CurrencyNote,useCurrency} from './CurrencyProvider';
 import {wa} from '@/lib/content';
+import {DemoHero,DemoComposer} from './DemoShowcase';
 
 type CartLine = { id: string; variant: string; qty: number };
 type Panel = 'product'|'cart'|'payment'|'whatsapp'|'success'|null;
@@ -16,22 +17,22 @@ export default function DemoStore({shop}:{shop:'veta'|'pulso'}){
  const {price,currency,note}=useCurrency();
  const config=stores[shop], storageKey='lucber-demo-cart-'+shop;
  const [category,setCategory]=useState('Todos');
+ const [favorites,setFavorites]=useState<string[]>([]),[savedOnly,setSavedOnly]=useState(false);
  const [query,setQuery]=useState(''),[sort,setSort]=useState<Sort>('featured');
  const [cart,setCart]=useState<CartLine[]>([]),[loaded,setLoaded]=useState(false);
  const [panel,setPanel]=useState<Panel>(null),[selected,setSelected]=useState<Product|null>(null);
  const [variant,setVariant]=useState(''),[quantity,setQuantity]=useState(1);
- const [toast,setToast]=useState(''),[copied,setCopied]=useState(false),[confirmedTotal,setConfirmedTotal]=useState(0);
+ const [copied,setCopied]=useState(false),[confirmedTotal,setConfirmedTotal]=useState(0);
  const dialog=useRef<HTMLDialogElement>(null),searchRef=useRef<HTMLInputElement>(null),messageRef=useRef<HTMLTextAreaElement>(null);
- const toastTimer=useRef<number>(0);
  useEffect(()=>{
   try {
    const data=JSON.parse(localStorage.getItem(storageKey)||'[]');
    if(Array.isArray(data))setCart(data.filter((line:CartLine)=>line&&config.products.some(p=>p.id===line.id&&p.variants.includes(line.variant))&&Number.isInteger(line.qty)&&line.qty>0&&line.qty<=qtyLimit));
   }catch{}
+  try{const saved=JSON.parse(localStorage.getItem(storageKey+'-saved')||'[]');if(Array.isArray(saved))setFavorites([...new Set<string>(saved.filter((id:unknown)=>typeof id==='string'&&config.products.some(p=>p.id===id)))])}catch{}
   setLoaded(true);
-  return()=>window.clearTimeout(toastTimer.current);
  },[storageKey,config.products]);
- useEffect(()=>{if(loaded)try{localStorage.setItem(storageKey,JSON.stringify(cart))}catch{}},[cart,loaded,storageKey]);
+ useEffect(()=>{if(loaded)try{localStorage.setItem(storageKey,JSON.stringify(cart));localStorage.setItem(storageKey+'-saved',JSON.stringify(favorites))}catch{}},[cart,favorites,loaded,storageKey]);
  useEffect(()=>{
   const d=dialog.current;if(!d)return;
   if(panel&&!d.open)d.showModal();
@@ -40,24 +41,27 @@ export default function DemoStore({shop}:{shop:'veta'|'pulso'}){
  },[panel]);
  const visible=useMemo(()=>{
   const q=query.trim().toLocaleLowerCase('es-AR');
-  const list=config.products.filter(p=>(category==='Todos'||p.category===category)&&(!q||[p.name,p.category,p.detail].some(t=>t.toLocaleLowerCase('es-AR').includes(q))));
+  const list=config.products.filter(p=>(!savedOnly||favorites.includes(p.id))&&(category==='Todos'||p.category===category)&&(!q||[p.name,p.category,p.detail].some(t=>t.toLocaleLowerCase('es-AR').includes(q))));
   if(sort==='price-asc')list.sort((a,b)=>a.price-b.price);
   if(sort==='price-desc')list.sort((a,b)=>b.price-a.price);
   if(sort==='name')list.sort((a,b)=>a.name.localeCompare(b.name,'es'));
   return list;
- },[config.products,category,query,sort]);
+ },[config.products,category,query,sort,savedOnly,favorites]);
  const lines=cart.flatMap(l=>{const p=config.products.find(x=>x.id===l.id);return p?[{...l,product:p}]:[]});
  const count=lines.reduce((sum,l)=>sum+l.qty,0),total=lines.reduce((sum,l)=>sum+l.qty*l.product.price,0);
  const cartMessage=['Hola, quisiera consultar por el siguiente pedido de demostración de '+(shop==='veta'?'VETA Casa':'PULSO Tech')+':',...lines.map(l=>'• '+l.qty+' × '+l.product.name+' ('+l.variant+') — '+price(l.product.price*l.qty)),'Total de ejemplo: '+price(total),currency==='USD'?note:'','Este mensaje es una simulación de Lucber Digital. No constituye un pedido real.'].filter(Boolean).join('\n');
- function showToast(text:string){setToast(text);window.clearTimeout(toastTimer.current);toastTimer.current=window.setTimeout(()=>setToast(''),3300)}
  function choose(p:Product){setSelected(p);setVariant(p.variants[0]);setQuantity(1);setPanel('product')}
  function add(p:Product,v:string,n=1){
   setCart(old=>{const found=old.find(l=>l.id===p.id&&l.variant===v);return found?old.map(l=>l===found?{...l,qty:Math.min(qtyLimit,l.qty+n)}:l):[...old,{id:p.id,variant:v,qty:Math.min(qtyLimit,n)}]});
-  showToast(p.name+' agregado al carrito');
  }
+ function addBundle(items:Product[]){
+  setCart(old=>{const next=old.map(l=>({...l}));for(const p of items){const v=p.variants[0];const found=next.find(l=>l.id===p.id&&l.variant===v);if(found)found.qty=Math.min(qtyLimit,found.qty+1);else next.push({id:p.id,variant:v,qty:1})}return next});
+  setPanel('cart');
+ }
+ function toggleFavorite(id:string){setFavorites(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id])}
  function change(id:string,v:string,delta:number){setCart(old=>old.map(l=>l.id===id&&l.variant===v?{...l,qty:Math.min(qtyLimit,l.qty+delta)}:l).filter(l=>l.qty>0))}
  function remove(id:string,v:string){setCart(old=>old.filter(l=>l.id!==id||l.variant!==v))}
- function browse(cat='Todos'){setCategory(cat);setQuery('');document.getElementById('catalogo')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'})}
+ function browse(cat='Todos',saved=false){setCategory(cat);setQuery('');setSavedOnly(saved);document.getElementById('catalogo')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'})}
  function complete(){setConfirmedTotal(total);setCart([]);setPanel('success')}
  async function copyMessage(){try{await navigator.clipboard.writeText(cartMessage);setCopied(true)}catch{messageRef.current?.focus();messageRef.current?.select();try{setCopied(document.execCommand('copy'))}catch{setCopied(false)}}}
  const close=()=>setPanel(null);
@@ -65,34 +69,29 @@ export default function DemoStore({shop}:{shop:'veta'|'pulso'}){
   <div className="ds-ribbon"><a href="/#proyectos"><ArrowLeft size={15}/> Lucber Digital</a><span><span className="ds-demo-dot"/> Tienda de demostración · sin ventas reales</span><a className="ds-ribbon-cta" href={wa('Hola Lucber Digital, probé la demo '+(shop==='veta'?'VETA Casa':'PULSO Tech')+' y quiero consultar por mi propia tienda online.')} target="_blank" rel="noopener noreferrer">Quiero una tienda así</a></div>
   <header className="ds-header">
    <a className="ds-brand" href="#tienda" aria-label={'Inicio '+(shop==='veta'?'VETA Casa':'PULSO Tech')}>{shop==='pulso'&&<span className="ds-pulse-mark" aria-hidden="true"/>}<b>{config.brand}</b><span>{config.descriptor}</span></a>
-   <nav aria-label="Navegación de la tienda"><button onClick={()=>browse()}>Catálogo</button>{config.categories.slice(0,3).map(cat=><button key={cat} onClick={()=>browse(cat)}>{cat}</button>)}</nav>
-   <div className="ds-header-actions"><CurrencySwitch/><button aria-label="Buscar productos" className="ds-icon" onClick={()=>{document.getElementById('catalogo')?.scrollIntoView({behavior:'smooth'});searchRef.current?.focus({preventScroll:true})}}><Search size={22}/></button><button className="ds-cart-btn" aria-label={'Abrir carrito, '+count+' productos'} onClick={()=>setPanel('cart')}><ShoppingBag size={21}/><span>Carrito</span><b>{count}</b></button></div>
+   <nav aria-label="Navegación de la tienda"><button onClick={()=>browse()}>Colección</button>{config.categories.slice(0,2).map(cat=><button key={cat} onClick={()=>browse(cat)}>{cat}</button>)}<a href="#combinaciones">{shop==='veta'?'Inspiración':'Armá tu setup'}</a></nav>
+   <div className="ds-header-actions"><CurrencySwitch/><button aria-label="Buscar productos" className="ds-icon" onClick={()=>{browse();searchRef.current?.focus({preventScroll:true})}}><Search size={22}/></button><button aria-label={'Ver favoritos, '+favorites.length+' productos'} className={'ds-icon ds-header-heart '+(savedOnly?'is-saved':'')} onClick={()=>browse('Todos',!savedOnly)}><Heart size={21} fill={savedOnly?'currentColor':'none'}/>{favorites.length>0&&<span className="ds-heart-count">{favorites.length}</span>}</button><button className="ds-cart-btn" aria-label={'Abrir carrito, '+count+' productos'} onClick={()=>setPanel('cart')}><ShoppingBag size={21}/><span>Carrito</span><b>{count}</b></button></div>
   </header>
   <main>
-   <section className="ds-hero">
-    <div className="ds-hero-image"><img src={config.hero} alt={config.heroAlt} fetchPriority="high"/></div>
-    <div className="ds-hero-content"><p className="ds-hero-label">{shop==='veta'?'Diseño para el día a día':'Tu espacio digital'}</p><h1>{config.title[0]}<em>{config.title[1]}</em></h1><p>{config.description}</p><button className="ds-primary" onClick={()=>browse()}>{shop==='veta'?'Explorar colección':'Explorar productos'}</button></div>
-    <div className="ds-hero-caption">{shop==='veta'?'Calma, materia y forma.':'Audio · periféricos · accesorios'}</div>
-   </section>
-   <div className="ds-category-strip"><div className="ds-wrap">{config.categories.map(cat=>{const Icon=iconMap[cat as keyof typeof iconMap];return <button onClick={()=>browse(cat)} key={cat}><Icon size={22}/><span>{cat}</span></button>})}</div></div>
+   <DemoHero config={config} choose={choose} browse={browse}/>
+   <div className="ds-category-strip"><div className="ds-wrap">{config.categories.map(cat=>{const Icon=iconMap[cat as keyof typeof iconMap];return <button onClick={()=>browse(cat)} key={cat}><Icon size={23}/><span>{cat}</span><ArrowUpRight size={15} className="ds-category-arrow"/></button>})}</div></div>
    <section className="ds-catalog ds-wrap" id="catalogo">
-    <div className="ds-catalog-title"><div><h2>{config.collection}</h2><p>{config.intro}</p></div><span>{visible.length} {visible.length===1?'producto':'productos'} · precios en {currency}</span></div>
+    <div className="ds-catalog-title"><div><span className="dx-kicker">{savedOnly?'Tu selección':shop==='veta'?'La colección':'Elegí tu equipo'}</span><h2>{savedOnly?'Tus favoritos.':config.collection}</h2><p>{savedOnly?'Los productos que guardaste para después.':config.intro}</p></div><span>{visible.length} {visible.length===1?'producto':'productos'} · precios en {currency}</span></div>
     <CurrencyNote/>
     <div className="ds-toolbar">
-     <div className="ds-filters" role="group" aria-label="Filtrar por categoría">{['Todos',...config.categories].map(cat=><button className={category===cat?'ds-filter-active':''} aria-pressed={category===cat} onClick={()=>setCategory(cat)} key={cat}>{cat}</button>)}</div>
+     <div className="ds-filters" role="group" aria-label="Filtrar por categoría">{['Todos',...config.categories].map(cat=><button className={category===cat?'ds-filter-active':''} aria-pressed={category===cat} onClick={()=>setCategory(cat)} key={cat}>{cat}</button>)}<button className={savedOnly?'ds-filter-active ds-saved-filter':'ds-saved-filter'} aria-pressed={savedOnly} onClick={()=>{setSavedOnly(v=>!v);setCategory('Todos');setQuery('')}}><Heart size={15} fill={savedOnly?'currentColor':'none'}/> Guardados</button></div>
      <div className="ds-controls"><label className="ds-search"><Search size={19}/><input ref={searchRef} value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar productos" aria-label="Buscar productos"/>{query&&<button aria-label="Borrar búsqueda" onClick={()=>setQuery('')}><X size={16}/></button>}</label><label className="ds-sort"><SlidersHorizontal size={17}/><select value={sort} aria-label="Ordenar productos" onChange={e=>{if(isValidSort(e.target.value))setSort(e.target.value)}}><option value="featured">Destacados</option><option value="price-asc">Menor precio</option><option value="price-desc">Mayor precio</option><option value="name">Nombre A–Z</option></select><ChevronDown size={15}/></label></div>
     </div>
     {visible.length?<div className="ds-products">{visible.map(p=><article className="ds-product" key={p.id}>
-     <button className="ds-product-image" aria-label={'Ver detalles de '+p.name} onClick={()=>choose(p)}><img loading="lazy" src={p.image} alt={p.name}/></button>
+     <div className="ds-product-media"><button className="ds-product-image" aria-label={'Ver detalles de '+p.name} onClick={()=>choose(p)}><img loading="lazy" src={p.image} alt={p.name}/></button>{p.featured&&<span className="ds-featured-tag">Destacado</span>}<button className={'ds-favorite '+(favorites.includes(p.id)?'is-saved':'')} aria-label={(favorites.includes(p.id)?'Quitar de favoritos: ':'Guardar en favoritos: ')+p.name} aria-pressed={favorites.includes(p.id)} onClick={()=>toggleFavorite(p.id)}><Heart size={21} fill={favorites.includes(p.id)?'currentColor':'none'}/></button></div>
      <div className="ds-product-info"><span className="ds-category">{p.category}</span><button className="ds-product-name" onClick={()=>choose(p)}>{p.name}</button><div className="ds-product-price"><b>{price(p.price)}</b><button className="ds-quick" onClick={()=>choose(p)} aria-label={'Elegir '+p.name}><Plus size={21}/><span>Elegir</span></button></div></div>
-    </article>)}</div>:<div className="ds-empty"><Search size={32}/><h3>No encontramos productos</h3><p>Probá otra búsqueda o mirá todo el catálogo.</p><button className="ds-outline" onClick={()=>{setCategory('Todos');setQuery('')}}>Ver todos los productos</button></div>}
+    </article>)}</div>:<div className="ds-empty"><Search size={32}/><h3>No encontramos productos</h3><p>{savedOnly?'Guardá tus productos favoritos con el corazón.':'Probá otra búsqueda o mirá todo el catálogo.'}</p><button className="ds-outline" onClick={()=>{setSavedOnly(false);setCategory('Todos');setQuery('')}}>Ver todos los productos</button></div>}
    </section>
-   <section className="ds-feature ds-wrap"><img src={config.hero} alt={config.heroAlt} loading="lazy"/><div><h2>{config.closing}</h2><p>{config.closingText}</p><button className="ds-outline" onClick={()=>browse()}>Volver al catálogo</button></div></section>
+   <DemoComposer config={config} choose={choose} addBundle={addBundle}/>
    <section className="ds-developer"><div className="ds-wrap"><div><p className="ds-label">Desarrollado por Lucber Digital</p><h2>Imaginá tu propia tienda así.</h2><p>Catálogo, carrito e integración con Mercado Pago o WhatsApp, según el alcance de tu negocio.</p></div><a className="ds-primary" href={wa('Hola Lucber Digital, probé '+(shop==='veta'?'VETA Casa':'PULSO Tech')+' y me interesa desarrollar un e-commerce con carrito y medios de pago.')} target="_blank" rel="noopener noreferrer"><MessageCircle size={20}/> Consultar por mi e-commerce</a></div></section>
   </main>
   <footer className="ds-footer ds-wrap"><div><b>{config.brand}</b><p>Marca ficticia · Demo desarrollada por Lucber Digital.</p></div><a href="/#proyectos">Volver al portfolio</a><span>Sin pedidos, pagos ni envíos reales.</span></footer>
 
-  <div className={'ds-toast '+(toast?'ds-toast-visible':'')} role="status" aria-live="polite">{toast&&<><CheckCircle2 size={20}/><span>{toast}</span><button onClick={()=>{setPanel('cart');setToast('')}}>Ver carrito</button></>}</div>
   <dialog ref={dialog} className={'ds-dialog '+(panel==='cart'||panel==='payment'||panel==='whatsapp'||panel==='success'?'ds-drawer':'ds-product-dialog')} aria-labelledby="ds-dialog-title" onCancel={e=>{e.preventDefault();close()}} onClose={()=>setPanel(null)} onClick={e=>{if(e.currentTarget===e.target)close()}}>
    {panel&&<div className="ds-dialog-inner"><div className="ds-dialog-top"><span>Demostración · sin pagos reales</span><button className="ds-icon" onClick={close} aria-label="Cerrar"><X size={24}/></button></div>
    {panel==='product'&&selected&&<div className="ds-detail"><img src={selected.image} alt={selected.name}/><div className="ds-detail-content"><span className="ds-category">{selected.category}</span><h2 id="ds-dialog-title">{selected.name}</h2><b className="ds-detail-price">{price(selected.price)}</b><p>{selected.detail}</p><div><label className="ds-label">Variante: {variant}</label><div className="ds-variants">{selected.variants.map(v=><button key={v} aria-pressed={variant===v} className={variant===v?'active':''} onClick={()=>setVariant(v)}>{v}</button>)}</div></div><div className="ds-detail-quantity"><span>Cantidad</span><div className="ds-qty"><button onClick={()=>setQuantity(q=>Math.max(1,q-1))} disabled={quantity===1} aria-label="Disminuir cantidad"><Minus size={16}/></button><b>{quantity}</b><button onClick={()=>setQuantity(q=>Math.min(q+1,qtyLimit))} disabled={quantity===qtyLimit} aria-label="Aumentar cantidad"><Plus size={16}/></button></div></div><button className="ds-primary" onClick={()=>{add(selected,variant,quantity);setPanel('cart')}}><ShoppingBag size={19}/> Agregar al carrito · {price(selected.price*quantity)}</button></div></div>}

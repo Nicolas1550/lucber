@@ -7,7 +7,7 @@ import {projects,wa} from '@/lib/content';
 
 function WorkVisual({index}:{index:number}) {
  const p=projects[index];
- if(p.demo)return <div className={'preview demo-preview '+p.slug+'-preview'}><div className="browser-top"><span className="traffic"><i/><i/><i/></span><span>{p.slug==='veta'?'veta / casa y objetos':'pulso / tecnología'}</span><ExternalLink size={12}/></div><div className="portfolio-shop-preview"><div className="portfolio-shop-navbar"><b>{p.slug==='veta'?'veta.':'PULSO'}</b><span>Catálogo &nbsp; Carrito (0)</span></div><div className="portfolio-shop-hero"><img src={p.image} alt={p.alt}/><div><strong>{p.slug==='veta'?'Tu casa. Tu manera de habitar.':'Equipá tu próximo nivel.'}</strong><span>Explorar productos</span></div></div></div></div>;
+ if(p.demo)return <div className={'preview demo-preview '+p.slug+'-preview'}><div className="browser-top"><span className="traffic"><i/><i/><i/></span><span>{p.slug==='veta'?'veta / casa y objetos':'pulso / tecnología'}</span><ExternalLink size={12}/></div><div className="portfolio-shop-preview"><div className="portfolio-shop-navbar"><b>{p.slug==='veta'?'veta.':'PULSO'}</b><span>Catálogo &nbsp; Carrito (0)</span></div><div className="portfolio-shop-hero"><img src={p.image} alt={p.alt}/><div><strong>{p.slug==='veta'?'Habitar con calma.':'Tu setup. Otro nivel.'}</strong><span>{p.slug==='veta'?'Descubrir colección':'Explorar productos'}</span></div></div></div></div>;
  return <div className="preview botic-preview"><div className="browser-top"><span className="traffic"><i/><i/><i/></span><span>boticpartners.com</span><ExternalLink size={12}/></div><div className="preview-image"><img src={p.image} alt={p.alt}/></div></div>
 }
 export default function Portfolio(){
