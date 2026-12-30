@@ -1,3 +1,3 @@
 export type Quote={id:string;title:string;scope:string;amount_cents:string;first_cents:string;expires_on:string;first_due:string;second_due:string|null;status:'sent'|'accepted'|'declined'|'withdrawn';created_at:string;decided_at:string|null};
-export type QuoteCharge={id:string;quote_id:string;quote_part:number;title:string;amount_cents:string;due_on:string;paid_cents:string;transfer_status:string|null;transfer_id:string|null;transfer_reference:string|null;mp_state:string|null;mp_status:string|null};
+export type QuoteCharge={id:string;quote_id:string;quote_part:number;title:string;amount_cents:string;due_on:string;paid_cents:string;transfer_status:string|null;transfer_id:string|null;transfer_reference:string|null;receipt_filename:string|null;receipt_size:number|null;mp_order_id:string|null;mp_state:string|null;mp_status:string|null};
 export type QuoteData={quotes:Quote[];charges:QuoteCharge[];transfer:{account_code:string;holder:string}|null;mpEnabled:boolean};
