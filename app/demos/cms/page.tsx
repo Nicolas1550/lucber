@@ -1,5 +1,5 @@
 import type {Metadata} from 'next';
 import CmsDemo from '@/components/CmsDemo';
 import './cms.css';
-export const metadata:Metadata={title:'Editor CMS — Demo interactiva',robots:{index:false,follow:true},description:'Demo editable de gestor de contenidos de Lucber Digital.'};
+export const metadata:Metadata={title:'Hábitat · Demo CMS inmobiliaria',robots:{index:false,follow:true},description:'Probá cómo administrar una web inmobiliaria, editar precios, fotos y propiedades sin programar.'};
 export default function Page(){return <CmsDemo/>}
