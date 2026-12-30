@@ -19,7 +19,7 @@ export const advertising = {
 } as const;
 // Complemento de implementación, no licencia mensual ni desarrollo ilimitado.
 export const crmAddon = {
-  price:59900,
+  price:39900,
   name:'CRM integrado',
   features:[
     'Panel privado de administración',
