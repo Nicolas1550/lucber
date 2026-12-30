@@ -1,4 +1,5 @@
-import {socialPlatforms,metricsKeys,emptyMetrics, type SocialAccount,type SocialData,type SocialMetrics,type SocialPost,type SocialPlatform,type SocialComment,type Provider} from './social-shared';
+import {socialPlatforms,metricsKeys,emptyMetrics, type SocialAccount,type SocialData,type SocialMetrics,type SocialPost,type SocialPlatform,type SocialComment,type Provider,type LiveProvider} from './social-shared';
+import {database} from './metrics-server';
 
 // Server-only access. No provider credentials, raw payloads, or write endpoints are exposed.
 type Obj=Record<string,unknown>;
@@ -17,10 +18,10 @@ function metrics(v:unknown):SocialMetrics{
 const fbPage=()=>process.env.UPLOAD_POST_FACEBOOK_PAGE_ID||'104537015143426';
 const profile=()=>process.env.UPLOAD_POST_PROFILE||'default';
 const zAccountId=(p:SocialPlatform)=>process.env['ZERNIO_'+p.toUpperCase()+'_ACCOUNT_ID']||'';
-function key(p:Provider){return p==='zernio'?process.env.ZERNIO_API_KEY:process.env.UPLOAD_POST_API_KEY;}
+function key(p:LiveProvider){return p==='zernio'?process.env.ZERNIO_API_KEY:process.env.UPLOAD_POST_API_KEY;}
 class ProviderError extends Error{constructor(public status:number){super('Provider request failed');}}
 const cache=new Map<string,{expiry:number,promise:Promise<Obj>}>();
-async function get(provider:Provider,path:string,query:Record<string,string|number>={},ttl=180000):Promise<Obj>{
+async function get(provider:LiveProvider,path:string,query:Record<string,string|number>={},ttl=180000):Promise<Obj>{
  const token=key(provider);if(!token)throw new ProviderError(0);
  const base=provider==='zernio'?'https://zernio.com/api':'https://api.upload-post.com/api';
  const url=base+path+'?'+new URLSearchParams(Object.entries(query).map(([k,v])=>[k,String(v)])).toString();
@@ -113,6 +114,56 @@ function uploadQueue(rows:Obj[]):SocialPost[]{
   });
  });
 }
+// Buffer's plan also limits API calls, so coalesce concurrent reads and cache the queue briefly.
+const bufferOrg=()=>process.env.BUFFER_ORGANIZATION_ID||'6b334435025733160ef251e4';
+const bufferChannels=()=>new Map<string,SocialPlatform>([[process.env.BUFFER_FACEBOOK_CHANNEL_ID||'6b334539ff36e1dda2228ab9','facebook'],[process.env.BUFFER_INSTAGRAM_CHANNEL_ID||'6b334516ff36e1dda2228588','instagram']]);
+let bufferCache:{expires:number,promise:Promise<SocialPost[]>}|undefined;
+const BUFFER_QUERY=`query LucberQueue($input: PostsInput!, $after: String) {
+ posts(input: $input, first: 100, after: $after) {
+  edges { node { id text dueAt status channelId } }
+  pageInfo { hasNextPage endCursor }
+ }
+}`;
+async function bufferQueue():Promise<SocialPost[]>{
+ const token=process.env.BUFFER_API_KEY;if(!token)throw new ProviderError(0);
+ if(bufferCache&&bufferCache.expires>Date.now())return bufferCache.promise;
+ const promise=(async()=>{
+  const channels=bufferChannels(),out:SocialPost[]=[];let after:string|null=null;
+  for(let page=0;page<10;page++){
+   const response=await fetch('https://api.buffer.com',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:BUFFER_QUERY,variables:{input:{organizationId:bufferOrg(),filter:{channelIds:[...channels.keys()],status:['scheduled','sending','error']}},after}}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+   if(!response.ok)throw new ProviderError(response.status);
+   const result=obj(await response.json());if(Array.isArray(result.errors)&&result.errors.length)throw new ProviderError(503);
+   const data=obj(obj(result.data).posts),info=obj(data.pageInfo);
+   if(!Array.isArray(data.edges)||typeof info.hasNextPage!=='boolean')throw new ProviderError(503);
+   for(const edge of arr(data.edges)){
+    const row=obj(edge.node),platform=channels.get(id(row.channelId)),date=iso(row.dueAt),postId=id(row.id),status=str(row.status);
+    if(!platform||!date||!postId||!['scheduled','sending','error'].includes(status))continue;
+    // Older rejected posts are not scheduled content; keep recent failures visible only.
+    if(status==='error'&&date<new Date(Date.now()-30*86400000).toISOString())continue;
+    out.push({id:'b:q:'+platform+':'+postId,provider:'buffer',platform,caption:str(row.text)||'Publicación sin texto',date,status:status==='error'?'failed':status==='sending'?'processing':'scheduled',url:null,thumbnail:null,metrics:emptyMetrics()});
+   }
+   if(!info.hasNextPage)return out;
+   const cursor=str(info.endCursor);if(!cursor||cursor===after)throw new ProviderError(503);after=cursor;
+  }
+  throw new ProviderError(503);
+ })();
+ bufferCache={expires:Date.now()+600000,promise};
+ try{return await promise}catch(e){bufferCache=undefined;throw e;}
+}
+async function metricoolCalendar():Promise<{posts:SocialPost[],asOf:string|null}>{
+ const sql=database();
+ const rows=await sql`SELECT month::text,captured_at::text,posts FROM public.lucber_social_calendar_imports WHERE provider='metricool' AND month>=date_trunc('month',now()-interval '90 days')::date ORDER BY month LIMIT 18`;
+ let asOf:string|null=null;const posts:SocialPost[]=[];
+ for(const row of rows){
+  const at=iso(row.captured_at);if(at&&(!asOf||at>asOf))asOf=at;
+  for(const p of arr(row.posts)){
+   const platform=p.platform,date=iso(p.date),postId=id(p.id);
+   if((platform!=='facebook'&&platform!=='instagram')||!date||!postId)continue;
+   posts.push({id:'m:q:'+platform+':'+postId,provider:'metricool',platform,caption:str(p.caption)||'Publicación sin texto',date,status:'imported',url:null,thumbnail:null,metrics:emptyMetrics()});
+  }
+ }
+ return {posts,asOf};
+}
 export async function socialData(days:number):Promise<SocialData>{
  const accounts=socialPlatforms.map(p=>makeAccount(p,days)),posts:SocialPost[]=[],calendar:SocialPost[]=[],notices:string[]=[],queues:SocialData['queues']=[];
  const zAccounts=new Map<string,SocialPlatform>();
@@ -127,12 +178,16 @@ export async function socialData(days:number):Promise<SocialData>{
   jobs.push(uploadAnalytics(accounts.find(a=>a.platform==='facebook')!,days).then(p=>posts.push(...p)));
   jobs.push((async()=>{try{const r=await get('upload','/uploadposts/schedule',{profile_username:profile(),limit:100});if(!Array.isArray(r.scheduled_posts))throw new ProviderError(503);calendar.push(...uploadQueue(arr(r.scheduled_posts)));queues.push({provider:'upload',status:'ok',message:'Cola consultada'});}catch(e){queues.push({provider:'upload',status:'error',message:errorMessage(e)});}})());
  }else queues.push({provider:'upload',status:'pending',message:'Clave del servidor pendiente'});
+ if(process.env.BUFFER_API_KEY)jobs.push((async()=>{try{const p=await bufferQueue();calendar.push(...p);queues.push({provider:'buffer',status:'ok',message:'Cola consultada'});}catch(e){queues.push({provider:'buffer',status:'error',message:errorMessage(e)});}})());
+ else queues.push({provider:'buffer',status:'pending',message:'Clave del servidor pendiente'});
+ jobs.push((async()=>{try{const r=await metricoolCalendar();calendar.push(...r.posts);queues.push({provider:'metricool',status:r.asOf?'snapshot':'pending',message:r.asOf?'Copia importada · actualización manual':'Sin calendario importado',...(r.asOf?{asOf:r.asOf}:{})});}catch{queues.push({provider:'metricool',status:'error',message:'No pudimos leer la copia del calendario.'});}})());
  await Promise.allSettled(jobs);
  const from=dates(days).fromDate;
  const published=posts.filter(p=>p.date.slice(0,10)>=from).sort((a,b)=>b.date.localeCompare(a.date));
  if(published.length>0)notices.push('Las métricas de cada publicación son acumuladas desde su publicación, no solo del período seleccionado.');
- if(queues.some(q=>q.status!=='ok'))notices.push('El calendario puede estar incompleto mientras alguna conexión esté pendiente.');
- return {accounts,posts:[...new Map(published.map(p=>[p.id,p])).values()],calendar:[...new Map(calendar.map(p=>[p.id,p])).values()].sort((a,b)=>a.date.localeCompare(b.date)),queues,notices,loadedAt:new Date().toISOString()};
+ if(queues.some(q=>q.status==='pending'||q.status==='error'))notices.push('El calendario puede estar incompleto mientras alguna conexión esté pendiente.');
+ if(queues.some(q=>q.status==='snapshot'))notices.push('Metricool: copia importada, no sincronización en tiempo real. Para incorporar cambios, solicitá una actualización de la copia.');
+ return {accounts,posts:[...new Map(published.map(p=>[p.id,p])).values()],calendar:[...new Map(calendar.filter(p=>p.provider!=='metricool'||!published.some(q=>q.platform===p.platform&&q.caption.trim()===p.caption.trim()&&Math.abs(+new Date(q.date)-+new Date(p.date))<86400000)).map(p=>[p.id,p])).values()].sort((a,b)=>a.date.localeCompare(b.date)),queues:queues.sort((a,b)=>a.provider.localeCompare(b.provider)),notices,loadedAt:new Date().toISOString()};
 }
 export async function socialComments(provider:Provider,platform:SocialPlatform,postId:string,accountId:string):Promise<SocialComment[]>{
  if(!/^[a-zA-Z0-9_:-]{1,160}$/.test(postId))throw new ProviderError(400);
