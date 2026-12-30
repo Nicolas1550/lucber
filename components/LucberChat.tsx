@@ -5,12 +5,14 @@ import { ArrowUpRight, Bot, CheckCircle2, LoaderCircle, MessageCircle, Send, Spa
 import { clientAttribution } from '@/lib/attribution-client';
 import { wa } from '@/lib/content';
 import './lucber-chat.css';
+import {useCurrency} from './CurrencyProvider';
 
 type Message = {role:'user'|'assistant';content:string};
 const welcome: Message = { role:'assistant', content:'¡Hola! Soy el asistente virtual de Lucber Digital. Te ayudo a elegir una web, un plan de marketing o campañas para tu negocio. ¿Qué necesitás?' };
 const suggestions = ['¿Cuánto cuesta una landing page?', 'Quiero una tienda online', '¿Qué incluyen los planes de marketing?', '¿Cómo funcionan las campañas de Meta Ads?'];
 
 export default function LucberChat() {
+  const {currency}=useCurrency();
   const [open,setOpen] = useState(false);
   const [messages,setMessages] = useState<Message[]>([welcome]);
   const [input,setInput] = useState('');
@@ -44,7 +46,7 @@ export default function LucberChat() {
     setMessages(next);
     const context=next.filter(m=>m!==welcome).slice(-6);
     try {
-      const response=await fetch('/api/chat/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:context}),signal:AbortSignal.timeout(26000)});
+      const response=await fetch('/api/chat/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:context,currency}),signal:AbortSignal.timeout(26000)});
       const data=await response.json();
       if(!response.ok||typeof data.reply!=='string') {setError(data.error||'No pudimos responder. Probá de nuevo o escribinos por WhatsApp.');return;}
       setMessages([...next,{role:'assistant',content:data.reply}]);

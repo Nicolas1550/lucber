@@ -8,18 +8,20 @@ import Portfolio from './Portfolio';
 import SocialLinks from './SocialLinks';
 import SmartCalculator from './SmartCalculator';
 import MarketingServices from './MarketingServices';
-import {commercialOffers,findOffer,offerPriceLabel} from '@/lib/offers';
+import {CurrencySwitch,CurrencyNote,useCurrency} from './CurrencyProvider';
+import {marketingTiers,commercialOffers,findOffer,offerPriceLabel} from '@/lib/offers';
 import {LucberLogo} from './LucberLogo';
-import { business,plans,projects,money,wa,faq } from '@/lib/content';
+import { business,plans,projects,wa,faq } from '@/lib/content';
 const Orbit=dynamic(()=>import('./Orbit'),{ssr:false});
 const nav=[['Proyectos','#proyectos'],['Servicios','#servicios'],['Marketing','#marketing'],['Nosotros','#nosotros'],['Contacto','#contacto']];
 const serviceIcons=[PanelTop,Layers,ShoppingBag];
 function Header(){
  const[open,setOpen]=useState(false);
  useEffect(()=>{if(!open)return;const handler=(e:KeyboardEvent)=>{if(e.key==='Escape')setOpen(false)};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler)},[open]);
- return <header className="header"><div className="shell nav-inner"><LucberLogo/><nav className={open?'nav-links open':'nav-links'} aria-label="Navegación principal">{nav.map(([label,href])=><a href={href} key={href} onClick={()=>setOpen(false)}>{label}</a>)}</nav><a href={wa('¡Hola Lucber Digital! Quiero consultar por sus servicios.')} className="nav-contact" aria-label="Hablemos por WhatsApp" target="_blank" rel="noopener noreferrer"><MessageCircle size={17}/> WhatsApp</a><button type="button" className="mobile-menu" aria-expanded={open} aria-label={open?'Cerrar menú':'Abrir menú'} onClick={()=>setOpen(!open)}>{open?<X size={25}/>:<Menu size={25}/>}</button></div></header>
+ return <header className="header"><div className="shell nav-inner"><LucberLogo/><nav className={open?'nav-links open':'nav-links'} aria-label="Navegación principal">{nav.map(([label,href])=><a href={href} key={href} onClick={()=>setOpen(false)}>{label}</a>)}</nav><CurrencySwitch/><a href={wa('¡Hola Lucber Digital! Quiero consultar por sus servicios.')} className="nav-contact" aria-label="Hablemos por WhatsApp" target="_blank" rel="noopener noreferrer"><MessageCircle size={17}/> WhatsApp</a><button type="button" className="mobile-menu" aria-expanded={open} aria-label={open?'Cerrar menú':'Abrir menú'} onClick={()=>setOpen(!open)}>{open?<X size={25}/>:<Menu size={25}/>}</button></div></header>
 }
 function Hero(){
+ const {amount,currency}=useCurrency();
  const [i,setIndex]=useState(0);
  const project=projects[i];
  return <section className="hero" id="inicio">
@@ -28,20 +30,21 @@ function Hero(){
  <h1 className="hero-title"><span>Tu negocio.</span><span>Más visible,</span><span className="accent-title">más digital<span className="period">.</span></span></h1>
  <p>Creamos páginas web, tiendas online y contenido para redes. Sumamos publicidad digital para conectar tu negocio con más personas.</p>
  <div className="hero-actions"><a className="button button-accent" href="#servicios">Ver servicios y precios <ArrowDown size={17}/></a><a className="button button-outline" href="#marketing">Ver marketing</a></div>
- <div className="hero-price"><div><span>DESARROLLO WEB</span><b>Desde $39.000</b><small>Pago único · ARS</small></div><div><span>MARKETING</span><b>Desde $29.900</b><small>Por mes · ARS</small></div></div></div>
+ <div className="hero-price"><div><span>DESARROLLO WEB</span><b>Desde {amount(plans[0].price)} <small>{currency}</small></b><small>Pago único</small></div><div><span>MARKETING</span><b>Desde {amount(marketingTiers[0].price)} <small>{currency}</small></b><small>Por mes</small></div></div><CurrencyNote/></div>
  <div className="spotlight">
  <a href={'/proyectos/'+project.slug+'/'} aria-live="polite"><img key={project.slug} src={project.image} alt=""/><span><small>{project.type}</small><strong>{project.name} {project.subtitle} <ArrowUpRight size={14}/></strong></span></a>
  <button aria-label="Mostrar otro proyecto" onClick={()=>setIndex((i+1)%projects.length)}><ArrowDown style={{transform:'rotate(-90deg)'}} size={20}/></button></div>
  <div className="hero-scroll"><a href="#proyectos"><span className="scroll-circle"><ArrowDown size={20}/></span> Deslizá para explorar</a><span>RÍO GRANDE · TIERRA DEL FUEGO</span></div></div>
  </section>}
 function Services({choose}:{choose:(id:string)=>void}){
+ const {amount,currency}=useCurrency();
  return <section id="servicios" className="services-section"><div className="shell">
  <div className="section-label"><span/> SOLUCIONES DIGITALES</div>
  <div className="heading-row"><h2>Desarrollo web<br/><em>a tu medida.</em></h2><p>Pago único por el desarrollo de tu web.<br/><a className="text-action" href="#marketing">Conocé los packs con marketing <ArrowDown size={16}/></a></p></div>
  <div className="service-list">{plans.map((p,i)=>{const Icon=serviceIcons[i];return <article className={'service-row service-'+i} key={p.id}>
  <div className="service-icon"><Icon size={35} strokeWidth={1.4}/></div><div className="service-name"><span>{p.label}</span><h3>{p.name}</h3><p>{p.description}</p></div>
  <ul className="service-features">{p.features.map(f=><li key={f}><Check size={16}/>{f}</li>)}</ul>
- <div className="service-price"><div><b>{money(p.price)}</b><small>ARS</small></div><button className={'button '+(i===1?'button-dark':'button-dark-outline')} onClick={()=>choose(p.id)}>Personalizar <ArrowDown size={15}/></button></div>
+ <div className="service-price"><div><b>{amount(p.price)}</b><small>{currency}</small></div><button className={'button '+(i===1?'button-dark':'button-dark-outline')} onClick={()=>choose(p.id)}>Personalizar <ArrowDown size={15}/></button></div>
  </article>})}</div>
  <p className="service-terms">Confirmamos las funcionalidades, plazos, dominio, hosting y condiciones comerciales en una propuesta antes de iniciar.</p>
  </div></section>
@@ -63,10 +66,11 @@ function Process(){return <section className="process-section"><div className="s
 function Faq(){return <section id="faq" className="faq-section"><div className="shell faq-grid"><div><div className="section-label"><span/> PREGUNTAS FRECUENTES</div><h2>Todo claro<br/>desde el<br/><em>principio.</em></h2><p>¿Tenés otra consulta? Hablemos.</p><a className="button button-dark" href={wa('Hola Lucber Digital, tengo una consulta.')} target="_blank" rel="noopener noreferrer"><MessageCircle size={19}/> Consultar por WhatsApp</a></div><div className="faq-list">{faq.map(([q,a])=><details key={q}><summary>{q}<span><Plus size={20}/><Minus size={20}/></span></summary><p>{a}</p></details>)}</div></div></section>}
 function Contact({planId}:{planId:string}) {
  const [service,setService]=useState(planId);
+ const {price,currency,note}=useCurrency();
  useEffect(()=>setService(planId),[planId]);
- function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();let d=new FormData(e.currentTarget);const plan=findOffer(d.get('service'));const text=['¡Hola Lucber Digital! Quiero consultar por sus servicios.','Nombre: '+d.get('name'),'Negocio: '+(d.get('business')||'Sin definir'),'Servicio: '+(plan?.name||'Todavía no sé'),plan?'Precio orientativo: '+offerPriceLabel(plan):'','Proyecto: '+d.get('idea')].join('\n');window.dispatchEvent(new CustomEvent('lucber:analytics',{detail:{event:'whatsapp_contact',service:plan?.id||'unknown'}}));window.open(wa(text),'_blank','noopener,noreferrer')}
+ function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();let d=new FormData(e.currentTarget);const plan=findOffer(d.get('service'));const text=['¡Hola Lucber Digital! Quiero consultar por sus servicios.','Nombre: '+d.get('name'),'Negocio: '+(d.get('business')||'Sin definir'),'Servicio: '+(plan?.name||'Todavía no sé'),plan?'Precio orientativo: '+offerPriceLabel(plan,price):'',currency==='USD'?note:'','Proyecto: '+d.get('idea')].join('\n');window.dispatchEvent(new CustomEvent('lucber:analytics',{detail:{event:'whatsapp_contact',service:plan?.id||'unknown'}}));window.open(wa(text),'_blank','noopener,noreferrer')}
  return <section id="contacto" className="contact-section"><div className="shell contact-grid"><div><div className="section-label"><span/> TU PRÓXIMO PASO</div><h2>Hablemos de<br/><em>tu negocio<span>.</span></em></h2><p>Contanos tu idea. Nos encargamos de transformar tus objetivos en una experiencia que proyecte tu negocio.</p><div className="contact-methods"><a href={wa('Hola Lucber Digital, quiero consultar por sus servicios.')} target="_blank" rel="noopener noreferrer"><MessageCircle size={20}/><span><small>WHATSAPP</small>{business.displayPhone}</span></a><a href={'mailto:'+business.email}><Mail size={20}/><span><small>EMAIL</small>{business.email}</span></a></div><SocialLinks/></div>
- <form className="contact-form" onSubmit={submit}><h3>Contanos tu idea.</h3><div className="form-row"><label>Tu nombre<input name="name" required placeholder="Nombre y apellido" autoComplete="name"/></label><label>Tu negocio<input name="business" placeholder="Nombre de tu marca" autoComplete="organization"/></label></div><label>Servicio de interés<select name="service" value={service} onChange={e=>setService(e.target.value)}><option value="">Todavía no sé</option>{commercialOffers.map(p=><option value={p.id} key={p.id}>{p.name} — {offerPriceLabel(p)}</option>)}</select></label><label>Tu idea<textarea rows={4} name="idea" placeholder="¿Qué necesitás: web, redes o publicidad?" required/></label><button data-track="ignore" className="button button-accent" type="submit"><MessageCircle size={19}/> Enviar consulta por WhatsApp</button><small className="form-help">Abrimos WhatsApp con el mensaje preparado. Vos decidís cuándo enviarlo.</small></form></div></section>
+ <form className="contact-form" onSubmit={submit}><h3>Contanos tu idea.</h3><div className="form-row"><label>Tu nombre<input name="name" required placeholder="Nombre y apellido" autoComplete="name"/></label><label>Tu negocio<input name="business" placeholder="Nombre de tu marca" autoComplete="organization"/></label></div><label>Servicio de interés<select name="service" value={service} onChange={e=>setService(e.target.value)}><option value="">Todavía no sé</option>{commercialOffers.map(p=><option value={p.id} key={p.id}>{p.name} — {offerPriceLabel(p,price)}</option>)}</select></label><label>Tu idea<textarea rows={4} name="idea" placeholder="¿Qué necesitás: web, redes o publicidad?" required/></label><button data-track="ignore" className="button button-accent" type="submit"><MessageCircle size={19}/> Enviar consulta por WhatsApp</button><small className="form-help">Abrimos WhatsApp con el mensaje preparado. Vos decidís cuándo enviarlo.</small></form></div></section>
 }
 function Footer(){return <footer className="footer"><div className="shell footer-top"><LucberLogo footer/><div className="footer-nav">{nav.map(([s,h])=><a key={h} href={h}>{s}</a>)}</div><a href={business.portfolio} target="_blank" rel="noopener noreferrer">Portfolio profesional <ExternalLink size={15}/></a></div><div className="shell footer-social"><SocialLinks footer/></div><div className="shell footer-bottom"><span>© {new Date().getFullYear()} Lucber Digital. {business.location}.</span><a href="/privacidad/">Privacidad y estadísticas</a><a href="#inicio">Volver arriba</a></div></footer>}
 export default function Home(){

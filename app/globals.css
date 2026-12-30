@@ -197,3 +197,18 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--display);font-weight:600;line-hei
 .hero-price{display:grid;grid-template-columns:1fr 1fr;gap:18px;max-width:410px;align-items:start}.hero-price>div{display:grid;gap:6px}.hero-price>div+div{border-left:1px solid #ffffff29;padding-left:18px}.hero-price>div>span{font-size:10px;font-weight:800;letter-spacing:.1em;color:#b6b3c6}.hero-price b{font-size:21px;white-space:normal}.hero-price small{font-size:10px;letter-spacing:0}
 @media(max-width:899px){.hero-title{font-size:clamp(58px,11vw,91px)}}
 @media(max-width:540px){.hero-title{font-size:clamp(45px,11.9vw,64px)}.hero-price{gap:10px}.hero-price>div+div{padding-left:12px}.hero-price b{font-size:19px}}
+
+/* Site-wide currency display */
+.currency-control{position:relative;flex-shrink:0}
+.currency-switch{display:flex;gap:2px;background:#171a29;border:1px solid #515a7b;border-radius:9px;padding:3px;white-space:nowrap}
+.currency-switch button{border:0;background:transparent;color:#c4cbe1;font-size:11px;font-weight:750;line-height:1;padding:9px 10px;border-radius:6px;cursor:pointer;transition:background .15s,color .15s}
+.currency-switch button[aria-pressed=true]{background:#3547f4;color:#fff;box-shadow:0 1px 6px #3547f454}
+.currency-switch button:focus-visible{outline:2px solid #c3ceff;outline-offset:2px}
+.currency-switch button:disabled{cursor:wait;opacity:.65}
+.currency-error{position:absolute;top:calc(100% + 8px);right:0;width:210px;z-index:100;background:#242945;color:white;box-shadow:0 6px 20px #0006;border:1px solid #565e86;padding:10px;border-radius:8px;font-size:12px;line-height:1.4}
+.currency-note{font-size:11px!important;line-height:1.5!important;letter-spacing:0!important;color:inherit;opacity:.8;margin:8px 0 14px!important}
+.hero-price b small{font-size:10px;white-space:nowrap;font-weight:650}
+.hero-copy>.currency-note{max-width:410px;margin-top:12px!important}
+@media(min-width:900px) and (max-width:1250px){.nav-inner{gap:13px}.nav-links{gap:15px;font-size:13px}}
+@media(max-width:899px){.currency-control{margin-left:auto}.nav-contact{margin-left:0}}
+@media(max-width:540px){.currency-switch button{padding:9px 7px}.nav-inner{gap:6px}}

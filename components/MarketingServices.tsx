@@ -1,11 +1,13 @@
 'use client';
 import { useState } from 'react';
 import { ArrowUpRight, Check, Instagram, Facebook, Clapperboard, CalendarDays, Megaphone, Monitor, ChartNoAxesCombined, ChevronDown } from 'lucide-react';
-import {money,plans} from '@/lib/content';
+import {CurrencyNote,useCurrency} from './CurrencyProvider';
+import {plans} from '@/lib/content';
 import {advertising,marketingFeatures,marketingTiers,minimumPackMonths,offersFor,metaAdsOffer} from '@/lib/offers';
 import './marketing.css';
 
 export default function MarketingServices({choose}:{choose:(id:string)=>void}){
+  const {price,amount,currency}=useCurrency();
   const [mode,setMode]=useState<'marketing'|'pack'>('marketing');
   const [withAds,setWithAds]=useState(false);
   const offers=offersFor(mode,withAds);
@@ -36,19 +38,20 @@ export default function MarketingServices({choose}:{choose:(id:string)=>void}){
         </div>
         <label className="marketing-ads-toggle">
           <input type="checkbox" checked={withAds} onChange={e=>setWithAds(e.target.checked)}/>
-          <span><strong>Sumar Meta Ads</strong><small>+{money(advertising.bundledPrice)}/mes</small></span>
+          <span><strong>Sumar Meta Ads</strong><small>+{price(advertising.bundledPrice)}/mes</small></span>
         </label>
       </div>
       <p className="marketing-mode-info" aria-live="polite">{mode==='pack'?<>Contratá al menos {minimumPackMonths} meses de marketing y accedé a un precio especial en el desarrollo de tu web. La web se paga una sola vez.</>:<>Planes mensuales para mantener tus redes activas, tengas o no página web.</>}</p>
+      <CurrencyNote/>
       <div className="marketing-cards">
         {offers.map((offer,index)=>{
           const tier=marketingTiers[index],web=plans[index];
           return <article key={offer.id} className={'marketing-card '+(index===1?'marketing-card-featured':'')}>
             <div className="marketing-card-head"><div>{mode==='pack'&&<span className="marketing-tier-label">{web.name}</span>}<h3>{mode==='pack'?['Presencia','Crecimiento','Negocio'][index]:tier.name}</h3></div>{index===1&&<span className="marketing-recommend">Recomendado</span>}</div>
             <p className="marketing-description">{tier.description}</p>
-            <div className="marketing-price"><strong>{money(offer.monthly)}</strong><span>/mes</span></div>
-            <p className="marketing-price-note">{mode==='pack'?'Desde el segundo mes, manteniendo el plan.':'Abono mensual · ARS'}</p>
-            {mode==='pack'&&<div className="marketing-pack-summary"><div><span>Web (pago único)</span><span><del>{money(web.price)}</del> <b>{money(offer.webPrice)}</b></span></div><div className="marketing-first"><span>Primer mes</span><b>{money(offer.price)}</b></div></div>}
+            <div className="marketing-price"><strong>{amount(offer.monthly)}</strong><span>{currency}/mes</span></div>
+            <p className="marketing-price-note">{mode==='pack'?'Desde el segundo mes, manteniendo el plan · '+currency:'Abono mensual · '+currency}</p>
+            {mode==='pack'&&<div className="marketing-pack-summary"><div><span>Web (pago único)</span><span><del>{price(web.price)}</del> <b>{price(offer.webPrice)}</b></span></div><div className="marketing-first"><span>Primer mes</span><b>{price(offer.price)}</b></div></div>}
             <div className="marketing-count"><strong>{tier.pieces}</strong><span>contenidos originales / mes<small>Hasta {tier.pieces*3} publicaciones en 3 redes</small></span></div>
             <ul className="marketing-card-features">
               {mode==='pack'&&<li><Check size={16}/>{web.name} incluido</li>}
@@ -73,8 +76,8 @@ export default function MarketingServices({choose}:{choose:(id:string)=>void}){
           <ul>{advertising.features.map(f=><li key={f}><Check size={16}/>{f}</li>)}</ul>
         </div>
         <div className="marketing-ad-price">
-          <span>Solo gestión publicitaria</span><strong>{money(advertising.price)}<small>/mes</small></strong>
-          <div><span>Con cualquier plan de marketing</span><b>+{money(advertising.bundledPrice)} <small>/mes</small></b></div>
+          <span>Solo gestión publicitaria</span><strong>{amount(advertising.price)}<small>{currency}/mes</small></strong>
+          <div><span>Con cualquier plan de marketing</span><b>+{price(advertising.bundledPrice)} <small>/mes</small></b></div>
           <p>La inversión publicitaria se paga directamente a Meta, por separado. No se garantizan resultados.</p>
           <button type="button" className="button button-accent" data-track="meta_ads" onClick={()=>choose(metaAdsOffer.id)}>Cotizar publicidad <ArrowUpRight size={18}/></button>
         </div>

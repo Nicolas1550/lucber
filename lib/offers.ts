@@ -59,15 +59,15 @@ export function findOffer(id:unknown){return commercialOffers.find(p=>p.id===id)
 export function offersFor(kind:OfferKind,withAds=false){
   return commercialOffers.filter(o=>o.kind===kind&&(kind==='marketing'||kind==='pack'?o.advertising===withAds:true));
 }
-export function offerPriceLabel(offer:CommercialOffer){
-  if(offer.kind==='pack')return money(offer.price)+' primer mes · '+money(offer.monthly)+'/mes luego';
-  return money(offer.price)+(offer.monthly?'/mes':' pago único');
+export function offerPriceLabel(offer:CommercialOffer,format:(n:number)=>string=money){
+  if(offer.kind==='pack')return format(offer.price)+' primer mes · '+format(offer.monthly)+'/mes luego';
+  return format(offer.price)+(offer.monthly?'/mes':' pago único');
 }
-export function offerConditions(offer:CommercialOffer){
+export function offerConditions(offer:CommercialOffer,format:(n:number)=>string=money){
   const lines:string[]=[];
-  if(offer.kind==='pack')lines.push('Web con descuento: '+money(offer.webPrice)+' por única vez. Primer mes: '+money(offer.price)+'. Desde el segundo mes: '+money(offer.monthly)+'/mes (si mantiene los servicios). Compromiso mínimo de '+minimumPackMonths+' meses de marketing.');
-  else if(offer.monthly)lines.push('Abono mensual: '+money(offer.monthly)+'.');
-  else lines.push('Desarrollo: pago único de '+money(offer.price)+'.');
+  if(offer.kind==='pack')lines.push('Web con descuento: '+format(offer.webPrice)+' por única vez. Primer mes: '+format(offer.price)+'. Desde el segundo mes: '+format(offer.monthly)+'/mes (si mantiene los servicios). Compromiso mínimo de '+minimumPackMonths+' meses de marketing.');
+  else if(offer.monthly)lines.push('Abono mensual: '+format(offer.monthly)+'.');
+  else lines.push('Desarrollo: pago único de '+format(offer.price)+'.');
   if(offer.pieces)lines.push('Cada contenido original puede adaptarse y publicarse en las tres redes. Una revisión por pieza; no incluye filmación ni atención de mensajes.');
   if(offer.advertising)lines.push('La inversión publicitaria en Meta se paga aparte. No se garantizan ventas.');
   if(offer.webPrice)lines.push('Dominio, hosting pago, mantenimiento e integraciones especiales se confirman por separado.');

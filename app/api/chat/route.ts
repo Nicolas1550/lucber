@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   if (!aiConfigured()) return json({ error: 'El asistente todavía no está conectado. Podés consultarnos por WhatsApp.' }, 503);
   try {
     if (!await reserve(request, 'chat')) return json({ error: 'Alcanzamos el límite de consultas por hoy. Podés continuar por WhatsApp.' }, 429);
-    const reply = await askCloudflare(messages);
+    const reply = await askCloudflare(messages,body?.currency==='USD'?'USD':'ARS');
     after(()=>safeMetric("chat_response"));
     return json({ reply });
   } catch {
