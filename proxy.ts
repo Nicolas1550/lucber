@@ -4,7 +4,8 @@ import { getAuth } from '@/lib/admin-auth';
 // Las páginas y las APIs vuelven a validar la sesión y el correo de forma independiente.
 export async function proxy(request:NextRequest){
  if(!request.nextUrl.searchParams.has('neon_auth_session_verifier'))return NextResponse.next();
- try{return await getAuth().middleware({loginUrl:'/admin/login/'})(request);}
- catch{return NextResponse.redirect(new URL('/admin/login/',request.url));}
+ const loginUrl=request.nextUrl.pathname.startsWith('/clientes')?'/clientes/login/':'/admin/login/';
+ try{return await getAuth().middleware({loginUrl})(request);}
+ catch{return NextResponse.redirect(new URL(loginUrl,request.url));}
 }
-export const config={matcher:['/admin/:path*']};
+export const config={matcher:['/admin/:path*','/clientes/:path*']};
