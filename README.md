@@ -39,3 +39,11 @@ El favicon y el icono de inicio móvil son versiones reducidas del monograma ext
 ## Redes sociales
 
 Los enlaces oficiales se configuran en `lib/content.ts` (business.socials). Se muestran en la sección de contacto y en el pie del sitio. El dominio de producción por defecto es `https://www.lucberdigital.com`.
+
+## Herramientas digitales y portal de clientes
+- `/herramientas/diagnostico/`: recomienda servicios de acuerdo con cuatro respuestas y permite enviar una consulta al CRM o WhatsApp.
+- `/demos/marketing/`: calendario de ejemplo, vistas de contenido e informes simulados; no conecta cuentas reales de redes.
+- `/herramientas/auditoria/`: revisión técnica básica de la página pública de inicio. Si falla la conexión directa, consulta el HTML mediante Microlink (sin inventar estado HTTP, latencia o verificación TLS). No es una auditoría Lighthouse.
+- `/admin/clientes/`: crear proyectos con el email autorizado del cliente, editar avance, publicar entregas, fechas, documentos e informes. Los documentos se exportan a PDF desde los datos registrados. Las entregas de contenido o diseño pueden requerir aprobación o cambios.
+- `/clientes/login/`: el cliente ingresa el correo autorizado y confirma el código de verificación de Neon Auth. Solo puede ver proyectos activos asociados a su correo y entregas visibles.
+- Para una base nueva, ejecutar la migración aditiva `db/client-portal.sql` sobre la base Neon antes de usar el portal. Conserva las tablas existentes. No se necesitan credenciales adicionales si el CRM y Neon Auth ya funcionan. No se incluyen usuarios ni datos de clientes de ejemplo.

@@ -75,13 +75,14 @@ async function take(bucket: string, maximum: number) {
   `;
   return rows.length > 0;
 }
-export async function reserve(request: Request, feature: 'chat' | 'lead' | 'metrics') {
+export async function reserve(request: Request, feature: 'chat' | 'lead' | 'metrics' | 'audit') {
   const configured = Number(process.env.CHAT_DAILY_LIMIT || 200);
   const maximum = Number.isFinite(configured) ? Math.min(200, Math.max(1, Math.floor(configured))) : 200;
   if(feature === 'metrics') {
     if (!await take(visitorBucket(request, feature), 150)) return false;
     return take('metrics:global', 5000);
   }
+  if(feature==='audit'){if(!await take(visitorBucket(request,feature),5))return false;return take('audit:global',80);}
   const isChat = feature === 'chat';
   if (!await take(visitorBucket(request, feature), isChat ? 20 : 5)) return false;
   return take(feature + ':global', isChat ? maximum : 100);

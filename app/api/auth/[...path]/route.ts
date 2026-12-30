@@ -1,4 +1,5 @@
 import {adminAllowed,getAuth} from '@/lib/admin-auth';
+import {clientAllowed} from '@/lib/portal-server';
 import {json,readBody,validOrigin} from '@/lib/chat-server';
 type Context={params:Promise<{path:string[]}>};
 export const dynamic='force-dynamic';
@@ -15,7 +16,9 @@ export async function POST(request:Request,context:Context){
  if(!['email-otp/send-verification-otp','sign-in/email-otp','sign-in/magic-link','sign-out'].includes(action))return json({error:'No disponible.'},404);
  if(action!=='sign-out'){
   const body=await readBody(request.clone());
-  if(!body||!adminAllowed(body.email))return json({error:'Este correo no está autorizado.'},403);
+  if(!body)return json({error:'Datos inválidos.'},400);
+  const allowed=adminAllowed(body.email)||(action!=='sign-in/magic-link'&&await clientAllowed(body.email).catch(()=>false));
+  if(!allowed)return json({error:'Este correo no está autorizado.'},403);
   const email=String(body.email).trim().toLowerCase();
   let payload:Record<string,string>={email};
   if(action==='email-otp/send-verification-otp'){

@@ -83,3 +83,5 @@
 .ld-admin .la-campaign-form input,.ld-admin .la-detail-block input,.ld-admin .la-generated-link input{border:1px solid #dce4ee;background:white;color:var(--la-text);border-radius:8px;padding:10px;min-width:0;width:100%;font:inherit;font-size:13px}.la-generated-link{display:flex;gap:8px;margin-top:14px}.la-generated-link input{flex:1}
 .la-detail-block h3{display:flex;align-items:center;gap:7px}.la-detail-block h3 svg{color:var(--la-blue);flex:none}.la-request-meta{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:8px 10px;padding:10px;background:#f6f8fc;border-radius:9px;font-size:12px}.la-request-meta span{color:var(--la-muted)}.la-request-meta b{overflow-wrap:anywhere}
 @media(max-width:720px){.la-campaign-form{grid-template-columns:1fr}.la-generated-link{flex-wrap:wrap}}
+
+.la-client-nav{display:flex;align-items:center;gap:12px;color:inherit;font-size:13px;font-weight:700;padding:11px 13px;border-radius:8px}.la-client-nav:hover{background:#f0f3fa;color:#263b9d}

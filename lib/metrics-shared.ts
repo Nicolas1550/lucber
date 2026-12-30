@@ -1,5 +1,6 @@
-export const pages=['/','/demos/veta','/demos/pulso','/demos/cms','/demos/north','/proyectos/veta','/proyectos/pulso','/proyectos/botic','/proyectos/cms'] as const;
+export const pages=['/','/demos/veta','/demos/pulso','/demos/cms','/demos/north','/demos/marketing','/herramientas/diagnostico','/herramientas/auditoria','/proyectos/veta','/proyectos/pulso','/proyectos/botic','/proyectos/cms'] as const;
 export const targets={
+  diagnostic:'Diagnóstico digital',audit:'Auditoría web',marketing_demo:'Demo de marketing',tools:'Herramientas digitales',
   marketing:'Marketing y planes',marketing_pack:'Pack web + marketing',meta_ads:'Campañas Meta Ads',services:'Ver servicios y precios',projects:'Ver proyectos',quote:'Cotizador / personalizar',contact:'Contacto',about:'Nosotros',faq:'Preguntas frecuentes',home:'Inicio',
   whatsapp:'WhatsApp',email:'Correo',instagram:'Instagram',facebook:'Facebook',linkedin:'LinkedIn',portfolio:'Portfolio',demo:'Ver demo',case:'Ver proyecto',
   chat:'Abrir chat',chat_quote:'Solicitar presupuesto',chat_send:'Enviar consulta al chat',chat_reset:'Reiniciar chat',chat_close:'Cerrar chat',quote_send:'Enviar solicitud',
@@ -19,7 +20,7 @@ export function classify(el:HTMLElement):Target {
   if(href.startsWith('/demos/'))return 'demo';
   if(href.startsWith('/proyectos/'))return 'case';
   const anchor=href.split('#')[1];
-  if(anchor){const map:Record<string,Target>={marketing:'marketing',publicidad:'meta_ads',servicios:'services',proyectos:'projects',cotizador:'quote',contacto:'contact',nosotros:'about',faq:'faq',inicio:'home'};if(Object.hasOwn(map,anchor))return map[anchor];}
+  if(anchor){const map:Record<string,Target>={marketing:'marketing',herramientas:'tools',publicidad:'meta_ads',servicios:'services',proyectos:'projects',cotizador:'quote',contacto:'contact',nosotros:'about',faq:'faq',inicio:'home'};if(Object.hasOwn(map,anchor))return map[anchor];}
   if(label.includes('mercado pago')||label.includes('pagar'))return 'payment';
   if(label.includes('carrito')||label.includes('agregar al'))return 'cart';
   if(label.includes('personalizar'))return 'quote';

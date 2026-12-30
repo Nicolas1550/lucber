@@ -212,3 +212,5 @@ h1,h2,h3,p{margin:0}h1,h2,h3{font-family:var(--display);font-weight:600;line-hei
 @media(min-width:900px) and (max-width:1250px){.nav-inner{gap:13px}.nav-links{gap:15px;font-size:13px}}
 @media(max-width:899px){.currency-control{margin-left:auto}.nav-contact{margin-left:0}}
 @media(max-width:540px){.currency-switch button{padding:9px 7px}.nav-inner{gap:6px}}
+
+@media(min-width:900px) and (max-width:1250px){.nav-links{gap:11px;font-size:12px}.nav-inner{gap:9px}.nav-contact{padding-inline:12px}}
