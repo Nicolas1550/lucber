@@ -38,7 +38,7 @@ export function ppVerifyOrder(order:Obj,local:{id:string;order_id:string|null;me
 }
 export function ppCaptureResult(order:Obj,expected:number){
  const pu=list(order.purchase_units)[0]||{},captures=list(obj(pu.payments).captures);
- if(captures.length===0)return {state:order.status==='VOIDED'?'terminal':'open',status:String(order.status||'CREATED'),capture:null,gross:null,fee:null,net:null};
+ if(captures.length===0)return {state:['VOIDED','DECLINED'].includes(String(order.status))?'terminal':'open',status:String(order.status||'CREATED'),capture:null,gross:null,fee:null,net:null};
  if(captures.length!==1)return {state:'review',status:'MULTIPLE_CAPTURES',capture:null,gross:null,fee:null,net:null};
  const c=captures[0],amount=obj(c.amount),status=String(c.status||'UNKNOWN'),breakdown=obj(c.seller_receivable_breakdown);
  function usd(v:unknown){const x=obj(v);return x.currency_code==='USD'?ppCurrency(x.value):null}

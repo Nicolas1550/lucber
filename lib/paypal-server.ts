@@ -96,7 +96,7 @@ export async function reconcilePayPal(mode:PayPalMode,orderId:string,captureAppr
  const [,rows]=await sql.transaction([lock,sql`UPDATE public.lucber_paypal_orders SET state=${state},provider_status=${status},capture_id=coalesce(${capture}::text,capture_id),gross_usd_cents=coalesce(${gross}::bigint,gross_usd_cents),fee_usd_cents=coalesce(${fee}::bigint,fee_usd_cents),net_usd_cents=coalesce(${net}::bigint,net_usd_cents),updated_at=now() WHERE id=${local.id}::uuid AND state<>'review' AND (state IN ('creating','open') OR (state='pending' AND ${state}<>'open') OR (mode='sandbox' AND state='paid' AND ${state}='paid')) AND (state<>${state} OR provider_status<>${status}) RETURNING id`]);
  if(rows.length&&['pending','terminal'].includes(state))await notify(local,state);
 }
-const events=new Set(['CHECKOUT.ORDER.APPROVED','CHECKOUT.PAYMENT-APPROVAL.REVERSED','PAYMENT.CAPTURE.COMPLETED','PAYMENT.CAPTURE.PENDING','PAYMENT.CAPTURE.DENIED','PAYMENT.CAPTURE.DECLINED','PAYMENT.CAPTURE.REFUNDED','PAYMENT.CAPTURE.REVERSED']);
+const events=new Set(['CHECKOUT.ORDER.APPROVED','CHECKOUT.ORDER.COMPLETED','CHECKOUT.ORDER.DECLINED','CHECKOUT.ORDER.VOIDED','CHECKOUT.PAYMENT-APPROVAL.REVERSED','PAYMENT.CAPTURE.COMPLETED','PAYMENT.CAPTURE.PENDING','PAYMENT.CAPTURE.DENIED','PAYMENT.CAPTURE.DECLINED','PAYMENT.CAPTURE.REFUNDED','PAYMENT.CAPTURE.REVERSED']);
 export async function paypalWebhook(r:Request,mode:PayPalMode){
  if(!ppReady(mode))return fail();
  const event=await readBody(r,100_000);if(!event||!ppId(event.id)||typeof event.event_type!=='string')return bad();
@@ -118,7 +118,17 @@ export async function paypalWebhook(r:Request,mode:PayPalMode){
    if(eventType==='CHECKOUT.PAYMENT-APPROVAL.REVERSED'){
     const local=(await sql`SELECT * FROM public.lucber_paypal_orders WHERE mode=${mode} AND order_id=${orderId}`)[0] as Local|undefined;
     if(local)await review(local,eventType);
-   }else await reconcilePayPal(mode,orderId,eventType==='CHECKOUT.ORDER.APPROVED');
+   }else {
+    await reconcilePayPal(mode,orderId,eventType==='CHECKOUT.ORDER.APPROVED');
+    const local=(await sql`SELECT state FROM public.lucber_paypal_orders WHERE mode=${mode} AND order_id=${orderId}`)[0];
+    // PayPal may deliver an event before its order read is consistent. Retry rather than acknowledge a stale read.
+    if(local&&['creating','open'].includes(String(local.state))&&eventType!=='CHECKOUT.ORDER.APPROVED'){
+     if(eventType==='CHECKOUT.ORDER.DECLINED') {
+      const x=(await sql`SELECT * FROM public.lucber_paypal_orders WHERE mode=${mode} AND order_id=${orderId}`)[0] as Local;
+      await review(x,'ORDER_DECLINED_REQUIRES_REVIEW');
+     }else throw Error('paypal_waiting_provider_state');
+    }
+   }
   }
   await sql`INSERT INTO public.lucber_paypal_events(mode,event_id,event_type,order_id) VALUES(${mode},${event.id},${eventType},${ppId(orderId)?orderId:null}) ON CONFLICT DO NOTHING`;
   return json({ok:true});
