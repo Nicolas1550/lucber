@@ -34,7 +34,7 @@ export async function receiptPOST(r:Request){
     WHERE c.id=${charge}::bigint AND p.id=${project}::bigint AND p.active AND p.client_email=${u.email} AND q.status='accepted' AND c.cancelled_at IS NULL
     AND EXISTS(SELECT 1 FROM public.lucber_transfer_settings WHERE id=1)
     AND NOT EXISTS(SELECT 1 FROM public.lucber_project_payments WHERE charge_id=c.id AND voided_at IS NULL)
-    AND NOT EXISTS(SELECT 1 FROM public.lucber_mp_orders WHERE charge_id=c.id AND state IN ('creating','open','paid','review'))
+    AND NOT EXISTS(SELECT 1 FROM public.lucber_mp_orders WHERE charge_id=c.id AND state IN ('creating','open','paid','review')) AND NOT EXISTS(SELECT 1 FROM public.lucber_paypal_orders WHERE charge_id=c.id AND state IN ('creating','open','pending','paid','review'))
     AND NOT EXISTS(SELECT 1 FROM public.lucber_transfer_reports WHERE charge_id=c.id AND status='pending')
     AND (SELECT count(*) FROM public.lucber_transfer_reports t WHERE t.charge_id=c.id AND t.created_at>now()-interval '1 day')<5
     AND (SELECT coalesce(sum(r.size_bytes),0) FROM public.lucber_transfer_receipts r JOIN public.lucber_transfer_reports t ON t.id=r.report_id JOIN public.lucber_project_charges x ON x.id=t.charge_id WHERE x.project_id=p.id)+${bytes.length}<=${PROJECT_FILE_LIMIT}
@@ -60,3 +60,4 @@ export async function receiptGET(r:Request,admin:boolean){
   return new Response(new Uint8Array(bytes),{headers:{'Content-Type':String(f.mime_type),'Content-Disposition':"attachment; filename=comprobante-"+id+"."+String(f.filename).split('.').at(-1)+"; filename*=UTF-8''"+encodeURIComponent(String(f.filename)).replace(/['()*]/g,c=>'%'+c.charCodeAt(0).toString(16)), 'Content-Length':String(bytes.length),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"}});
  }catch{return fail()}
 }
+

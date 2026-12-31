@@ -1,6 +1,7 @@
 import {quotesGET,quotesPOST} from '@/lib/quotes-server';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-export const maxDuration=30;
+export const maxDuration=60;
 export const GET=(r:Request)=>quotesGET(r,true);
 export const POST=(r:Request)=>quotesPOST(r,true);
+

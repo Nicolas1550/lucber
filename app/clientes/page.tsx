@@ -10,7 +10,8 @@ export default async function Page({searchParams}:{searchParams:Promise<Record<s
  let data:{projects:Project[];items:Item[]}={projects:[],items:[]},unavailable=false;
  try{data=await clientData(user.email) as unknown as typeof data;}catch{unavailable=true;}
  const query=await searchParams;
- const returnProject=query.pago==='mp'&&isId(query.proyecto)&&data.projects.some(p=>p.id===query.proyecto)?query.proyecto:undefined;
+ const returnProject=(query.pago==='mp'||query.pago==='paypal')&&isId(query.proyecto)&&data.projects.some(p=>p.id===query.proyecto)?query.proyecto:undefined;
  const returnCharge=returnProject&&isId(query.cobro)?query.cobro:undefined;
- return <GrowthShell privateView><ClientPortal email={user.email} initialProjects={data.projects} initialItems={data.items} unavailable={unavailable} returnProject={returnProject} returnCharge={returnCharge}/></GrowthShell>
+ return <GrowthShell privateView><ClientPortal email={user.email} initialProjects={data.projects} initialItems={data.items} unavailable={unavailable} returnProject={returnProject} returnCharge={returnCharge} returnPayPal={query.pago==='paypal'}/></GrowthShell>
 }
+
