@@ -9,7 +9,7 @@ const str=(v:unknown,max=4000)=>typeof v==='string'?v.slice(0,max):'';
 const id=(v:unknown)=>typeof v==='string'?v: str(obj(v)._id||obj(v).id);
 const num=(v:unknown):number|null=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:typeof v==='string'&&/^\d+(\.\d+)?$/.test(v)&&Number.isFinite(Number(v))?Number(v):null;
 const iso=(v:unknown)=>{if(typeof v!=='string'||!v)return '';const normalized=/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?$/.test(v)?v+'Z':v;const d=new Date(normalized);return Number.isFinite(+d)?d.toISOString():'';};
-const cleanUrl=(v:unknown):string|null=>{try{const u=new URL(str(v,2000));return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null;}};
+const cleanUrl=(v:unknown):string|null=>{try{const u=new URL(str(v,8192));return u.protocol==='https:'&&!u.username&&!u.password?u.href:null}catch{return null;}};
 function metrics(v:unknown):SocialMetrics{
  const raw=obj(v),out=emptyMetrics(),missing=obj(raw.missing);
  for(const k of metricsKeys){if(missing[k]||Array.isArray(raw.missing)&&raw.missing.includes(k))continue;out[k]=num(raw[k]??(k==='views'?raw.video_views:undefined)??(k==='likes'?raw.like_count:undefined)??(k==='comments'?raw.comment_count:undefined)??(k==='shares'?raw.share_count:undefined));}
@@ -99,7 +99,7 @@ function zQueue(rows:Obj[],accounts:Map<string,SocialPlatform>):SocialPost[]{
   const status=str(t.status||row.status);
   if(status==='published'||status==='cancelled'||status==='canceled')return [];
   const date=iso(t.scheduledFor||row.scheduledFor||row.createdAt),postId=id(row._id||row.id);if(!date||!postId)return [];
-  return [{id:'z:q:'+p+':'+postId,provider:'zernio',platform:p,caption:str(t.customContent||row.content||row.title)||'Publicación sin texto',date,status:status==='failed'?'failed':status==='draft'?'draft':status==='publishing'||status==='processing'?'processing':'scheduled',url:null,thumbnail:null,metrics:emptyMetrics()}];
+  return [{id:'z:q:'+p+':'+postId,provider:'zernio',platform:p,caption:str(t.customContent||row.content||row.title)||'Publicación sin texto',date,status:status==='failed'?'failed':status==='draft'?'draft':status==='publishing'||status==='processing'?'processing':'scheduled',url:null,thumbnail:cleanUrl(row.thumbnailUrl||row.thumbnail||arr(row.mediaItems||row.media)[0]?.thumbnailUrl||arr(row.mediaItems||row.media)[0]?.thumbnail),metrics:emptyMetrics()}];
  }));
 }
 function uploadQueue(rows:Obj[]):SocialPost[]{
@@ -110,7 +110,7 @@ function uploadQueue(rows:Obj[]):SocialPost[]{
   return (Array.isArray(row.platforms)?row.platforms:[]).flatMap((p):SocialPost[]=>{
    if(!validPlatform(p)||published.includes(p)||p==='facebook'&&str(fields.facebook_page_id||row.facebook_page_id)!==fbPage())return [];
    const status=str(row.status);if(['cancelled','canceled','published','completed'].includes(status))return [];
-   return [{id:'u:q:'+p+':'+jobId,provider:'upload',platform:p,caption:str(row.title||row.caption||obj(obj(row.platform_content)[p]).title)||'Publicación sin texto',date,status:status==='failed'?'failed':status==='processing'||status==='uploading'?'processing':'scheduled',url:null,thumbnail:null,metrics:emptyMetrics()}];
+   return [{id:'u:q:'+p+':'+jobId,provider:'upload',platform:p,caption:str(row.title||row.caption||obj(obj(row.platform_content)[p]).title)||'Publicación sin texto',date,status:status==='failed'?'failed':status==='processing'||status==='uploading'?'processing':'scheduled',url:null,thumbnail:cleanUrl(row.thumbnail_url||row.cover_preview_url),metrics:emptyMetrics()}];
   });
  });
 }
@@ -118,21 +118,26 @@ function uploadQueue(rows:Obj[]):SocialPost[]{
 const bufferOrg=()=>process.env.BUFFER_ORGANIZATION_ID||'6b334435025733160ef251e4';
 const bufferChannels=()=>new Map<string,SocialPlatform>([[process.env.BUFFER_FACEBOOK_CHANNEL_ID||'6b334539ff36e1dda2228ab9','facebook'],[process.env.BUFFER_INSTAGRAM_CHANNEL_ID||'6b334516ff36e1dda2228588','instagram']]);
 let bufferCache:{expires:number,promise:Promise<SocialPost[]>}|undefined;
-const BUFFER_QUERY=`query LucberQueue($input: PostsInput!, $after: String) {
+const BUFFER_QUERY_BASE=`query LucberQueue($input: PostsInput!, $after: String) {
  posts(input: $input, first: 100, after: $after) {
   edges { node { id text dueAt status channelId } }
   pageInfo { hasNextPage endCursor }
  }
 }`;
+// Nested post assets are read-only. Fall back to the original query if asset access is unavailable.
+const BUFFER_QUERY_MEDIA=BUFFER_QUERY_BASE.replace('id text dueAt status channelId','id text dueAt status channelId assets { ... on VideoAsset { thumbnail } ... on ImageAsset { source } }');
 async function bufferQueue():Promise<SocialPost[]>{
  const token=process.env.BUFFER_API_KEY;if(!token)throw new ProviderError(0);
  if(bufferCache&&bufferCache.expires>Date.now())return bufferCache.promise;
  const promise=(async()=>{
-  const channels=bufferChannels(),out:SocialPost[]=[];let after:string|null=null;
+  const channels=bufferChannels(),out:SocialPost[]=[];let after:string|null=null,withMedia=true;
   for(let page=0;page<10;page++){
-   const response=await fetch('https://api.buffer.com',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query:BUFFER_QUERY,variables:{input:{organizationId:bufferOrg(),filter:{channelIds:[...channels.keys()],status:['scheduled','sending','error']}},after}}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+   const fetchPage=(query:string)=>fetch('https://api.buffer.com',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query,variables:{input:{organizationId:bufferOrg(),filter:{channelIds:[...channels.keys()],status:['scheduled','sending','error']}},after}}),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
+   let response=await fetchPage(withMedia?BUFFER_QUERY_MEDIA:BUFFER_QUERY_BASE);
    if(!response.ok)throw new ProviderError(response.status);
-   const result=obj(await response.json());if(Array.isArray(result.errors)&&result.errors.length)throw new ProviderError(503);
+   let result=obj(await response.json());
+   if(withMedia&&Array.isArray(result.errors)&&result.errors.length){withMedia=false;response=await fetchPage(BUFFER_QUERY_BASE);if(!response.ok)throw new ProviderError(response.status);result=obj(await response.json());}
+   if(Array.isArray(result.errors)&&result.errors.length)throw new ProviderError(503);
    const data=obj(obj(result.data).posts),info=obj(data.pageInfo);
    if(!Array.isArray(data.edges)||typeof info.hasNextPage!=='boolean')throw new ProviderError(503);
    for(const edge of arr(data.edges)){
@@ -140,7 +145,7 @@ async function bufferQueue():Promise<SocialPost[]>{
     if(!platform||!date||!postId||!['scheduled','sending','error'].includes(status))continue;
     // Older rejected posts are not scheduled content; keep recent failures visible only.
     if(status==='error'&&date<new Date(Date.now()-30*86400000).toISOString())continue;
-    out.push({id:'b:q:'+platform+':'+postId,provider:'buffer',platform,caption:str(row.text)||'Publicación sin texto',date,status:status==='error'?'failed':status==='sending'?'processing':'scheduled',url:null,thumbnail:null,metrics:emptyMetrics()});
+    out.push({id:'b:q:'+platform+':'+postId,provider:'buffer',platform,caption:str(row.text)||'Publicación sin texto',date,status:status==='error'?'failed':status==='sending'?'processing':'scheduled',url:null,thumbnail:arr(row.assets).map(a=>cleanUrl(a.thumbnail||a.source)).find(Boolean)||null,metrics:emptyMetrics()});
    }
    if(!info.hasNextPage)return out;
    const cursor=str(info.endCursor);if(!cursor||cursor===after)throw new ProviderError(503);after=cursor;
@@ -159,7 +164,22 @@ async function metricoolCalendar():Promise<{posts:SocialPost[],asOf:string|null}
   for(const p of arr(row.posts)){
    const platform=p.platform,date=iso(p.date),postId=id(p.id);
    if((platform!=='facebook'&&platform!=='instagram')||!date||!postId)continue;
-   posts.push({id:'m:q:'+platform+':'+postId,provider:'metricool',platform,caption:str(p.caption)||'Publicación sin texto',date,status:'imported',url:null,thumbnail:null,metrics:emptyMetrics()});
+   posts.push({id:'m:q:'+platform+':'+postId,provider:'metricool',platform,caption:str(p.caption)||'Publicación sin texto',date,status:date<new Date().toISOString()?'unconfirmed':'imported',url:null,thumbnail:cleanUrl(p.thumbnail),mediaUrl:typeof p.mediaUrl==='string'&&/^https:\/\/static\.metricool\.com\/planner\/[^?#]+\.mp4(?:\?|$)/.test(p.mediaUrl)?cleanUrl(p.mediaUrl):null,metrics:emptyMetrics()});
+  }
+ }
+ return {posts,asOf};
+}
+// Native future posts are not exposed by the published-video API. This is a dated, read-only snapshot.
+async function nativeCalendar():Promise<{posts:SocialPost[],asOf:string|null}>{
+ const rows=await database()`SELECT captured_at::text,posts FROM public.lucber_social_native_imports WHERE platform='tiktok' AND month>=date_trunc('month',now()-interval '90 days')::date ORDER BY month LIMIT 18`;
+ let asOf:string|null=null;const posts:SocialPost[]=[];
+ for(const row of rows){
+  const at=iso(row.captured_at);if(at&&(!asOf||at>asOf))asOf=at;
+  for(const p of arr(row.posts)){
+   const postId=str(p.id,32),date=iso(p.date),url=cleanUrl(p.url);
+   if(!/^\d{10,30}$/.test(postId)||!date||url!=='https://www.tiktok.com/@niko_lkl/video/'+postId)continue;
+   const thumb=cleanUrl(p.thumbnail);
+   posts.push({id:'native:tiktok:'+postId,provider:'native-tiktok',platform:'tiktok',caption:str(p.caption)||'Video sin texto',date,status:date<new Date().toISOString()?'unconfirmed':'imported',url,thumbnail:thumb&&new URL(thumb).hostname==='image-sg.tiktok.com'?thumb:null,metrics:emptyMetrics()});
   }
  }
  return {posts,asOf};
@@ -181,13 +201,14 @@ export async function socialData(days:number):Promise<SocialData>{
  if(process.env.BUFFER_API_KEY)jobs.push((async()=>{try{const p=await bufferQueue();calendar.push(...p);queues.push({provider:'buffer',status:'ok',message:'Cola consultada'});}catch(e){queues.push({provider:'buffer',status:'error',message:errorMessage(e)});}})());
  else queues.push({provider:'buffer',status:'pending',message:'Clave del servidor pendiente'});
  jobs.push((async()=>{try{const r=await metricoolCalendar();calendar.push(...r.posts);queues.push({provider:'metricool',status:r.asOf?'snapshot':'pending',message:r.asOf?'Copia importada · actualización manual':'Sin calendario importado',...(r.asOf?{asOf:r.asOf}:{})});}catch{queues.push({provider:'metricool',status:'error',message:'No pudimos leer la copia del calendario.'});}})());
+ jobs.push((async()=>{try{const r=await nativeCalendar();calendar.push(...r.posts);queues.push({provider:'native-tiktok',status:r.asOf?'snapshot':'pending',message:r.asOf?'Cola nativa importada · actualización manual':'Sin copia nativa importada',...(r.asOf?{asOf:r.asOf}:{})});}catch{queues.push({provider:'native-tiktok',status:'error',message:'No pudimos leer la copia nativa.'});}})());
  await Promise.allSettled(jobs);
  const from=dates(days).fromDate;
  const published=posts.filter(p=>p.date.slice(0,10)>=from).sort((a,b)=>b.date.localeCompare(a.date));
  if(published.length>0)notices.push('Las métricas de cada publicación son acumuladas desde su publicación, no solo del período seleccionado.');
  if(queues.some(q=>q.status==='pending'||q.status==='error'))notices.push('El calendario puede estar incompleto mientras alguna conexión esté pendiente.');
- if(queues.some(q=>q.status==='snapshot'))notices.push('Metricool: copia importada, no sincronización en tiempo real. Para incorporar cambios, solicitá una actualización de la copia.');
- return {accounts,posts:[...new Map(published.map(p=>[p.id,p])).values()],calendar:[...new Map(calendar.filter(p=>p.provider!=='metricool'||!published.some(q=>q.platform===p.platform&&q.caption.trim()===p.caption.trim()&&Math.abs(+new Date(q.date)-+new Date(p.date))<86400000)).map(p=>[p.id,p])).values()].sort((a,b)=>a.date.localeCompare(b.date)),queues:queues.sort((a,b)=>a.provider.localeCompare(b.provider)),notices,loadedAt:new Date().toISOString()};
+ if(queues.some(q=>q.status==='snapshot'))notices.push('Metricool y TikTok nativo son copias de la programación, no sincronización en tiempo real. Para incorporar cambios, solicitá una actualización.');
+ return {accounts,posts:[...new Map(published.map(p=>[p.id,p])).values()],calendar:[...new Map(calendar.filter(p=>p.provider==='native-tiktok'?!published.some(q=>q.platform===p.platform&&(q.commentsId===p.id.split(':').pop()||q.url?.split('?')[0]===p.url)):p.provider!=='metricool'||!published.some(q=>q.platform===p.platform&&q.caption.trim()===p.caption.trim()&&Math.abs(+new Date(q.date)-+new Date(p.date))<86400000)).map(p=>[p.id,p])).values()].sort((a,b)=>a.date.localeCompare(b.date)),queues:queues.sort((a,b)=>a.provider.localeCompare(b.provider)),notices,loadedAt:new Date().toISOString()};
 }
 export async function socialComments(provider:Provider,platform:SocialPlatform,postId:string,accountId:string):Promise<SocialComment[]>{
  if(!/^[a-zA-Z0-9_:-]{1,160}$/.test(postId))throw new ProviderError(400);

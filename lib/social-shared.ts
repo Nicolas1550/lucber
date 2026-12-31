@@ -1,14 +1,14 @@
 export const socialPlatforms = ['instagram','tiktok','facebook'] as const;
 export type SocialPlatform = typeof socialPlatforms[number];
 export type LiveProvider = 'zernio'|'upload';
-export type Provider = LiveProvider|'buffer'|'metricool';
+export type Provider = LiveProvider|'buffer'|'metricool'|'native-tiktok';
 export const platformNames:Record<SocialPlatform,string>={instagram:'Instagram',tiktok:'TikTok',facebook:'Facebook'};
-export const providerNames:Record<Provider,string>={zernio:'Zernio',upload:'Upload-Post',buffer:'Buffer',metricool:'Metricool'};
+export const providerNames:Record<Provider,string>={zernio:'Zernio',upload:'Upload-Post',buffer:'Buffer',metricool:'Metricool','native-tiktok':'TikTok nativo'};
 export const metricsKeys=['followers','views','impressions','reach','likes','comments','shares','saves'] as const;
 export type MetricKey=typeof metricsKeys[number];
 export type SocialMetrics=Record<MetricKey,number|null>;
 export const emptyMetrics=():SocialMetrics=>({followers:null,views:null,impressions:null,reach:null,likes:null,comments:null,shares:null,saves:null});
 export type SocialAccount={platform:SocialPlatform,provider:LiveProvider,name:string,status:'connected'|'pending'|'error',message:string,metrics:SocialMetrics,days:number,series:{date:string,value:number}[],seriesMetric:MetricKey|null,asOf:string|null};
-export type SocialPost={id:string,provider:Provider,platform:SocialPlatform,caption:string,date:string,status:'published'|'scheduled'|'failed'|'processing'|'draft'|'imported',url:string|null,thumbnail:string|null,metrics:SocialMetrics,accountId?:string,commentsId?:string};
+export type SocialPost={id:string,provider:Provider,platform:SocialPlatform,caption:string,date:string,status:'published'|'scheduled'|'failed'|'processing'|'draft'|'imported'|'unconfirmed',url:string|null,thumbnail:string|null,mediaUrl?:string|null,metrics:SocialMetrics,accountId?:string,commentsId?:string};
 export type SocialData={accounts:SocialAccount[],posts:SocialPost[],calendar:SocialPost[],queues:{provider:Provider,status:'ok'|'pending'|'error'|'snapshot',message:string,asOf?:string}[],notices:string[],loadedAt:string};
 export type SocialComment={id:string,author:string,text:string,date:string|null,likes:number|null};
