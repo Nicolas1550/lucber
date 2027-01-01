@@ -37,7 +37,10 @@ global.fetch=async (url, options={})=>{
   if(u.pathname==='/v2/checkout/orders/'+row.order_id+'/capture'){
     captureCalls++;
     assert.equal(options.headers['PayPal-Request-Id'],row.capture_key);
-    if(decline)return Response.json({name:'UNPROCESSABLE_ENTITY',details:[{issue:'INSTRUMENT_DECLINED'}]},{status:422});
+    if(decline){
+      if(decline==='ORDER_ALREADY_CAPTURED')providerOrder=withCapture('COMPLETED');
+      return Response.json({name:'UNPROCESSABLE_ENTITY',details:[{issue:typeof decline==='string'?decline:'INSTRUMENT_DECLINED'}],debug_id:'FAKEDEBUG1'},{status:decline==='PAYEE_ACCOUNT_RESTRICTED'?403:422});
+    }
     providerOrder=withCapture('COMPLETED');
     return Response.json(providerOrder);
   }
@@ -107,10 +110,22 @@ const event=(type,id='EVENT12345',resource={id:row.order_id})=>new Request('http
  assert.equal((await server.paypalWebhook(event('CHECKOUT.ORDER.APPROVED'),row.mode)).status,200);assert.equal(row.provider_status,'INSTRUMENT_DECLINED');assert.equal(row.state,'open');
  await server.refreshPayPal('12',false); // uses only provider GET, fixture order is still approved
  assert.equal(captureCalls,1);assert.equal(row.provider_status,'INSTRUMENT_DECLINED');
+ fresh();decline=true;
+ assert.equal((await server.paypalWebhook(event('CHECKOUT.ORDER.APPROVED'),row.mode)).status,200);assert.equal(row.provider_status,'INSTRUMENT_DECLINED');
+ await server.reconcilePayPal(row.mode,row.order_id,true);await server.paypalWebhook(event('CHECKOUT.ORDER.APPROVED','EVENTNEW123'),row.mode);assert.equal(captureCalls,1);assert.equal(row.provider_status,'INSTRUMENT_DECLINED');assert.equal(ledger,0);
+ for(const mode of ['sandbox','live']){
+  fresh(mode);decline='COMPLIANCE_VIOLATION';
+  assert.equal((await server.paypalWebhook(event('CHECKOUT.ORDER.APPROVED'),row.mode)).status,200);
+  assert.equal(row.state,'review');assert.equal(row.provider_status,'COMPLIANCE_VIOLATION');assert.equal(ledger,0);assert.equal(eventIds.size,1);
+  await server.reconcilePayPal(row.mode,row.order_id,true);await server.paypalWebhook(event('CHECKOUT.ORDER.APPROVED','EVENTNEW123'),row.mode);
+  assert.equal(captureCalls,1);assert.equal(row.provider_status,'COMPLIANCE_VIOLATION');assert.equal(ledger,0);
+ }
+ fresh();decline='PAYEE_ACCOUNT_RESTRICTED';await server.reconcilePayPal(row.mode,row.order_id,true);assert.equal(row.state,'review');assert.equal(row.provider_status,'PAYEE_ACCOUNT_RESTRICTED');await server.reconcilePayPal(row.mode,row.order_id,true);assert.equal(captureCalls,1);assert.equal(ledger,0);
+ fresh('live');decline='ORDER_ALREADY_CAPTURED';await server.reconcilePayPal(row.mode,row.order_id,true);assert.equal(row.state,'paid');assert.equal(ledger,1);assert.equal(captureCalls,1);
  fresh();providerOrder={...providerOrder,status:'VOIDED'};await server.reconcilePayPal(row.mode,row.order_id,false);assert.equal(row.state,'terminal');assert.equal(captureCalls,0);
  fresh();providerOrder=withCapture('COMPLETED',{amount:{currency_code:'USD',value:'1.99'}});await server.reconcilePayPal(row.mode,row.order_id,false);assert.equal(row.state,'review');assert.equal(ledger,0);
  fresh();providerOrder.purchase_units[0].payee.merchant_id='WRONGMERCHANT';await assert.rejects(server.reconcilePayPal(row.mode,row.order_id,true));assert.equal(row.state,'review');assert.equal(captureCalls,0);
  fresh();await server.reconcilePayPal(row.mode,row.order_id,false);assert.equal(captureCalls,0);assert.equal(row.state,'open');
  fresh();await server.reconcilePayPal(row.mode,row.order_id,true);await server.paypalWebhook(event('PAYMENT.CAPTURE.REFUNDED','EVENT67890',{id:'TESTREFUND1',supplementary_data:{related_ids:{order_id:row.order_id,capture_id:'TESTCAPTURE1'}}}),row.mode);assert.equal(row.state,'review');
- console.log('PayPal flow: signed/invalid webhooks, replay, sandbox isolation, one live ledger entry, pending, rejection, cancellation, currency/amount/merchant checks, and refunds passed (simulated fixtures).');
+ console.log('PayPal flow: signed/invalid webhooks, replay, sandbox isolation, one live ledger entry, pending, decline without repeated Sandbox capture, compliance restriction without recapture, cancellation, currency/amount/merchant checks, and refunds passed (simulated fixtures).');
 })().catch(error=>{console.error(error);process.exitCode=1}).finally(()=>{global.fetch=originalFetch;});

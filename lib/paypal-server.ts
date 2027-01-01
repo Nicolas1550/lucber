@@ -44,7 +44,7 @@ export async function startPayPal(project:string,charge:string,email:string,expe
   local=rows[0] as Local|undefined;
  }
  if(!local||!['creating','open'].includes(local.state)||Number(local.amount_usd_cents)!==expected||local.merchant_id!==merchant)return conflict();
- if(local.order_id){await reconcilePayPal('live',local.order_id,local.provider_status!=='INSTRUMENT_DECLINED');local=await find('live',local.id);if(!local||!['creating','open'].includes(local.state))return conflict('El pago ya cambió de estado. Actualizá el presupuesto.');}
+ if(local.order_id){await reconcilePayPal('live',local.order_id,false);local=await find('live',local.id);if(!local||!['creating','open'].includes(local.state))return conflict('El pago ya cambió de estado. Actualizá el presupuesto.');}
  const back=site+'/clientes/?pago=paypal&proyecto='+project+'&cobro='+charge;
  return json({url:await makeOrder(local,back,back+'&resultado=cancelado')});
 }
@@ -69,17 +69,25 @@ export async function reconcilePayPal(mode:PayPalMode,orderId:string,captureAppr
  let order=await ppRequest(mode,'/v2/checkout/orders/'+orderId);
  if(!ppVerifyOrder(order,local)){await review(local,'ORDER_MISMATCH');throw Error('paypal_order_mismatch')}
  let result=ppCaptureResult(order,Number(local.amount_usd_cents));
- if(captureApproved&&order.status==='APPROVED'&&result.state==='open'&&['creating','open'].includes(local.state)){
+ const sandboxDeclined=mode==='sandbox'&&local.provider_status==='INSTRUMENT_DECLINED';
+ if(captureApproved&&!sandboxDeclined&&order.status==='APPROVED'&&result.state==='open'&&['creating','open'].includes(local.state)){
   // Capture can occur via the return page or a verified approval webhook.
   // Both use the same UUID, and the final ledger update is locked per charge.
   try{const captured=await ppRequest(mode,'/v2/checkout/orders/'+orderId+'/capture',{method:'POST',headers:{'PayPal-Request-Id':local.capture_key,Prefer:'return=representation'},body:'{}'});if(ppVerifyOrder(captured,local))order=captured;else order=await ppRequest(mode,'/v2/checkout/orders/'+orderId);}
   catch(e){
+   if(e instanceof PayPalRequestError)console.warn('paypal_capture_rejected',{mode,httpStatus:e.status,issue:e.issue,debugId:e.debugId});
    order=await ppRequest(mode,'/v2/checkout/orders/'+orderId);
    if(order.status==='APPROVED'&&ppCaptureResult(order,Number(local.amount_usd_cents)).state==='open'){
     if(e instanceof PayPalRequestError&&e.issue==='INSTRUMENT_DECLINED'&&ppVerifyOrder(order,local)){
      // The provider declined the funding instrument; the order still exists, so prevent duplicate collection.
      const [,changed]=await sql.transaction([sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey(local)},0))`,sql`UPDATE public.lucber_paypal_orders SET state='open',provider_status='INSTRUMENT_DECLINED',updated_at=now() WHERE id=${local.id}::uuid AND state IN ('creating','open') AND provider_status<>'INSTRUMENT_DECLINED' RETURNING id`]);
      if(changed.length)await notify(local,'terminal');return;
+    }
+    // A confirmed permanent/business-validation rejection must not become an automatic capture loop.
+    // Keep the charge blocked for review; an approval is not proof of payment.
+    if(e instanceof PayPalRequestError&&(e.status===422||e.status===403)&&ppVerifyOrder(order,local)){
+     const [,changed]=await sql.transaction([sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey(local)},0))`,sql`UPDATE public.lucber_paypal_orders SET state='review',provider_status=${e.issue},updated_at=now() WHERE id=${local.id}::uuid AND state IN ('creating','open') AND payment_id IS NULL RETURNING id`]);
+     if(changed.length)await notify(local,'review');return;
     }
     throw e instanceof PayPalRequestError?e:Error('paypal_capture_pending_retry');
    }
@@ -89,7 +97,7 @@ export async function reconcilePayPal(mode:PayPalMode,orderId:string,captureAppr
  }
  const lock=sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey(local)},0))`,{state,status,capture,gross,fee,net}=result;
  // A read-only refresh of the still-approved declined order must not hide the funding failure.
- if(!captureApproved&&state==='open'&&local.provider_status==='INSTRUMENT_DECLINED')return;
+ if(state==='open'&&local.provider_status==='INSTRUMENT_DECLINED'&&(!captureApproved||sandboxDeclined))return;
  if(state==='paid'&&mode==='live'){
   const [,paid,reviewed]=await sql.transaction([lock,sql`WITH eligible AS (
    SELECT x.id,x.charge_id,x.amount_ars_cents FROM public.lucber_paypal_orders x JOIN public.lucber_project_charges c ON c.id=x.charge_id
