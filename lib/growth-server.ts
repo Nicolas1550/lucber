@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {previewReadOnly} from './preview-guard';
 import {database} from './metrics-server';
 import {socialData} from './social-server';
 import {argentinaToday,addDays} from './commercial-shared';
@@ -52,7 +53,7 @@ export async function growthData(days:number,existingSocial?:SocialData):Promise
  ]);
  const social=await socialPromise;
  let snapshotError=false;
- if(social&&days===30)try{await captureGrowthSnapshot(social);}catch{snapshotError=true;}
+ if(social&&days===30&&!previewReadOnly())try{await captureGrowthSnapshot(social);}catch{snapshotError=true;}
  const historyRows=await sql`SELECT day::text,platform,metrics,captured_at::text,provider_as_of::text FROM public.lucber_growth_social_snapshots WHERE day BETWEEN ${addDays(end,-89)}::date AND ${end}::date ORDER BY day,platform`;
  const sources=groups.filter(r=>r.scope==='source').map(row),campaigns=groups.filter(r=>r.scope==='campaign').map(row),content=new Map(groups.filter(r=>r.scope==='content').map(r=>[r.source+':'+r.content,row(r)]));
  const posts=(social?.posts||[]).map(p=>{const code=trackingCode(p.id),r=content.get(p.platform+':'+code);return {...p,trackingCode:code,webViews:r?.views||0,leads:r?.leads||0,won:r?.won||0};});
@@ -88,3 +89,4 @@ export async function generateGrowthReport(days:number,data?:GrowthData){
  await sql`INSERT INTO public.lucber_growth_reports(week_start,period_days,report) VALUES(${today}::date,${days},${report}) ON CONFLICT(week_start,period_days) DO NOTHING`;
  return await currentReport(days);
 }
+

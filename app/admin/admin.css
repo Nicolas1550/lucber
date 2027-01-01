@@ -116,3 +116,16 @@
 .la-expense-form{display:grid;grid-template-columns:1.3fr 1fr .6fr .8fr 1fr;gap:10px;padding:14px;background:#f7faff;border-radius:10px;border:1px solid var(--la-line);margin:0 0 15px;align-items:end}.la-expense-form label{display:grid;gap:5px;font-size:12px;font-weight:650}.la-expense-form button{grid-column:1/-1;justify-self:end}
 @media(max-width:1100px){.la-board{grid-template-columns:repeat(5,minmax(190px,1fr))}.la-expense-form{grid-template-columns:1fr 1fr 1fr}}
 @media(max-width:720px){.la-priority-grid,.la-finance-currencies{grid-template-columns:1fr}.la-board-tools{flex-direction:column;align-items:stretch}.la-board-tools .la-field{width:100%}.la-board{grid-template-columns:repeat(5,minmax(220px,1fr));scroll-snap-type:x proximity}.la-board-column{scroll-snap-align:start}.la-expense-form{grid-template-columns:1fr 1fr}.la-expense-form label:first-child{grid-column:1/-1}.la-finance-toolbar{flex-wrap:wrap}.la-sidebar nav .la-client-nav{font-size:11px;gap:5px;padding:9px 6px;justify-content:center}.la-sidebar nav .la-client-nav svg{width:15px}}
+
+
+/* Cross-module search and notifications */
+.la-command-wrap{position:relative;display:flex;gap:8px;align-items:center}
+.la-command-panel{position:absolute;z-index:40;right:0;top:calc(100% + 12px);width:min(420px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--la-card,#fff);color:var(--la-text,#16233c);border:1px solid #dce3ef;box-shadow:0 18px 55px #0c1c4330;padding:18px;border-radius:16px}
+.la-command-panel header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:14px}
+.la-command-panel h2{font-size:18px;margin:0 0 3px}.la-command-panel header p{font-size:12px;color:var(--la-muted,#64748b);margin:0}
+.la-command-panel input{width:100%}.la-command-results{display:grid;gap:10px;margin-top:12px}.la-command-results section{display:grid;gap:5px}
+.la-command-results h3{font-size:11px;color:var(--la-muted,#64748b);text-transform:uppercase;letter-spacing:.08em;margin:8px 0 3px}
+.la-command-results a,.la-command-results button{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:11px;border:1px solid #e4e9f2;background:transparent;color:inherit;border-radius:10px;text-decoration:none;cursor:pointer;font-size:13px}
+.la-command-results a:hover,.la-command-results button:hover{background:#e8efff}.la-command-results a>span,.la-command-results button>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.la-command-results small{display:block;font-size:11px;color:var(--la-muted,#64748b);margin-top:3px}.la-command-count{background:#e8edff;color:#2c46a5;padding:4px 8px;border-radius:8px}
+@media(max-width:650px){.la-command-trigger span{display:none}.la-command-panel{position:fixed;top:75px;right:16px;left:16px;width:auto;max-height:75vh}}

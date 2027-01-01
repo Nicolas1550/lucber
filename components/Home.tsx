@@ -1,8 +1,7 @@
 'use client';
 import { useEffect,useRef,useState } from 'react';
 import dynamic from 'next/dynamic';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import ContactForm from './ContactForm';
 import { Menu,X,ArrowUpRight,ArrowDown,Check,Plus,Minus,Globe2,Smartphone,PanelTop,ShoppingBag,MessageCircle,Code2,ExternalLink,Layers,MousePointer2,MoveUpRight,Mail,ChevronDown,Monitor,SlidersHorizontal,CheckCircle2,ShieldCheck,UserRound,UsersRound } from 'lucide-react';
 import Portfolio from './Portfolio';
 import PublicNav from './PublicNav';
@@ -18,6 +17,16 @@ import {marketingTiers,commercialOffers,crmAddon,findOffer,offerPriceLabel,offer
 import {LucberLogo} from './LucberLogo';
 import { business,plans,projects,wa,faq } from '@/lib/content';
 const Orbit=dynamic(()=>import('./Orbit'),{ssr:false});
+function DeferredOrbit(){
+ const [ready,setReady]=useState(false);
+ useEffect(()=>{
+  const media=matchMedia('(min-width: 761px) and (prefers-reduced-motion: no-preference)');
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  function sync(){if(timer)clearTimeout(timer);setReady(false);if(media.matches&&!(navigator as Navigator&{connection?:{saveData?:boolean}}).connection?.saveData)timer=setTimeout(()=>setReady(true),800);}
+  sync();media.addEventListener('change',sync);return()=>{if(timer)clearTimeout(timer);media.removeEventListener('change',sync)};
+ },[]);
+ return ready?<Orbit/>:null;
+}
 const nav=[['Servicios','#servicios'],['Proyectos','#proyectos'],['Marketing','#marketing'],['Herramientas','#herramientas'],['Nosotros','#nosotros']];
 const serviceIcons=[PanelTop,Layers,ShoppingBag];
 function Hero(){
@@ -25,14 +34,14 @@ function Hero(){
  const [i,setIndex]=useState(0);
  const project=projects[i];
  return <section className="hero" id="inicio">
- <div className="hero-image"><img src="/assets/hero-chrome.webp" width="1500" height="1000" alt="" fetchPriority="high"/><div className="hero-img-overlay"/><Orbit/></div>
+ <div className="hero-image"><img src="/assets/hero-chrome.webp" width="1500" height="1000" alt="" fetchPriority="high"/><div className="hero-img-overlay"/><DeferredOrbit/></div>
  <div className="shell hero-inner"><div className="hero-copy"><div className="section-label hero-label"><span/> ESTUDIO DE TECNOLOGÍA Y ESTRATEGIA DIGITAL</div>
  <h1 className="hero-title hero-title-v2"><span>Tu negocio.</span><span>Más digital,</span><span className="accent-title">más preparado<span className="period">.</span></span></h1>
  <p>Desarrollamos páginas web, tiendas online, CRM y estrategias de marketing para atraer clientes y organizar el crecimiento de tu negocio.</p>
  <div className="hero-actions"><a className="button button-accent" href="#cotizador">Cotizá tu proyecto <ArrowUpRight size={17}/></a><a className="button button-outline" href="#servicios">Ver servicios y precios</a></div>
  <div className="hero-price"><div><span>DESARROLLO WEB</span><b>Desde {amount(plans[0].price)} <small>{currency}</small></b><small>Pago único</small></div><div><span>MARKETING</span><b>Desde {amount(marketingTiers[0].price)} <small>{currency}</small></b><small>Por mes</small></div></div><CurrencyNote/></div>
  <div className="spotlight">
- <a href={'/proyectos/'+project.slug+'/'} aria-live="polite"><img key={project.slug} src={project.image} alt=""/><span><small>{project.type}</small><strong>{project.name} {project.subtitle} <ArrowUpRight size={14}/></strong></span></a>
+ <a href={'/proyectos/'+project.slug+'/'} aria-live="polite"><img key={project.slug} src={project.image} alt="" loading="lazy" decoding="async"/><span><small>{project.type}</small><strong>{project.name} {project.subtitle} <ArrowUpRight size={14}/></strong></span></a>
  <button aria-label="Mostrar otro proyecto" onClick={()=>setIndex((i+1)%projects.length)}><ArrowDown style={{transform:'rotate(-90deg)'}} size={20}/></button></div>
  <div className="hero-scroll"><a href="#servicios"><span className="scroll-circle"><ArrowDown size={20}/></span> Deslizá para explorar</a><span>RÍO GRANDE · TIERRA DEL FUEGO</span></div></div>
  </section>}
@@ -70,13 +79,9 @@ function About(){return <section id="nosotros" className="about-section"><div cl
 const steps=[['Descubrimiento','Conocemos tu negocio, tu público y los objetivos del proyecto.'],['Diseño','Definimos una propuesta visual y una experiencia alineada a tu identidad.'],['Desarrollo','Construimos la solución funcional y revisamos sus flujos principales.'],['Lanzamiento','Preparamos la publicación y revisamos el resultado con vos.']];
 function Process(){return <section className="process-section"><div className="shell"><div className="section-label"><span/> NUESTRO PROCESO</div><div className="heading-row"><h2>Una idea.<br/><em>Una dirección.</em></h2><p>Un recorrido claro y cercano, de la primera conversación al lanzamiento.</p></div><div className="process-grid"><div className="process-track"><div/></div>{steps.map(([name,desc],i)=><article key={name} className="process-step"><span className="step-num">0{i+1}</span><h3>{name}</h3><p>{desc}</p></article>)}</div></div></section>}
 function Faq(){return <section id="faq" className="faq-section"><div className="shell faq-grid"><div><div className="section-label"><span/> PREGUNTAS FRECUENTES</div><h2>Todo claro<br/>desde el<br/><em>principio.</em></h2><p>¿Tenés otra consulta? Hablemos.</p><a className="button button-dark" href={wa('Hola Lucber Digital, tengo una consulta.')} target="_blank" rel="noopener noreferrer"><MessageCircle size={19}/> Consultar por WhatsApp</a></div><div className="faq-list">{faq.map(([q,a])=><details key={q}><summary>{q}<span><Plus size={20}/><Minus size={20}/></span></summary><p>{a}</p></details>)}</div></div></section>}
-function Contact({planId}:{planId:string}) {
- const [service,setService]=useState(planId);
- const {price,currency,note}=useCurrency();
- useEffect(()=>setService(planId),[planId]);
- function submit(e:React.FormEvent<HTMLFormElement>){e.preventDefault();let d=new FormData(e.currentTarget);const plan=findOffer(d.get('service'));const text=['¡Hola Lucber Digital! Quiero consultar por sus servicios.','Nombre: '+d.get('name'),'Negocio: '+(d.get('business')||'Sin definir'),'Servicio: '+(plan?.name||'Todavía no sé'),plan?'Precio orientativo: '+offerPriceLabel(plan,price):'',currency==='USD'?note:'','Proyecto: '+d.get('idea')].join('\n');window.dispatchEvent(new CustomEvent('lucber:analytics',{detail:{event:'whatsapp_contact',service:plan?.id||'unknown'}}));window.open(wa(text),'_blank','noopener,noreferrer')}
+function Contact({planId}:{planId:string}){
  return <section id="contacto" className="contact-section"><div className="shell contact-grid"><div><div className="section-label"><span/> TU PRÓXIMO PASO</div><h2>Hablemos de<br/><em>tu negocio<span>.</span></em></h2><p>Contanos tu idea. Nos encargamos de transformar tus objetivos en una experiencia que proyecte tu negocio.</p><div className="contact-methods"><a href={wa('Hola Lucber Digital, quiero consultar por sus servicios.')} target="_blank" rel="noopener noreferrer"><MessageCircle size={20}/><span><small>WHATSAPP</small>{business.displayPhone}</span></a><a href={'mailto:'+business.email}><Mail size={20}/><span><small>EMAIL</small>{business.email}</span></a></div><SocialLinks/></div>
- <form className="contact-form" onSubmit={submit}><h3>Contanos tu idea.</h3><div className="form-row"><label>Tu nombre<input name="name" required placeholder="Nombre y apellido" autoComplete="name"/></label><label>Tu negocio<input name="business" placeholder="Nombre de tu marca" autoComplete="organization"/></label></div><label>Servicio de interés<select name="service" value={service} onChange={e=>setService(e.target.value)}><option value="">Todavía no sé</option>{commercialOffers.filter(p=>p.id===planId||p.id===service||(!p.crm&&!p.advertising&&p.kind!=='pack')||p.id==='meta-ads').map(p=><option value={p.id} key={p.id}>{p.name} — {offerPriceLabel(p,price)}</option>)}</select></label><label>Tu idea<textarea rows={4} name="idea" placeholder="¿Qué necesitás: web, redes o publicidad?" required/></label><button data-track="ignore" className="button button-accent" type="submit"><MessageCircle size={19}/> Enviar consulta por WhatsApp</button><small className="form-help">Abrimos WhatsApp con el mensaje preparado. Vos decidís cuándo enviarlo.</small></form></div></section>
+ <ContactForm planId={planId}/></div></section>
 }
 function Footer(){return <footer className="footer"><div className="shell footer-top"><LucberLogo footer/><div className="footer-nav">{nav.map(([s,h])=><a key={h} href={h}>{s}</a>)}</div><a href={business.portfolio} target="_blank" rel="noopener noreferrer">Portfolio profesional <ExternalLink size={15}/></a></div><div className="shell footer-social"><SocialLinks footer/></div><div className="shell footer-bottom"><span>© {new Date().getFullYear()} Lucber Digital. {business.location}.</span><a href="/clientes/">Área de clientes</a><a href="/privacidad/">Privacidad y estadísticas</a><a href="#inicio">Volver arriba</a></div></footer>}
 export default function Home(){
@@ -84,7 +89,21 @@ export default function Home(){
  useEffect(()=>{const sync=()=>{const chosen=findOffer(new URLSearchParams(window.location.search).get('servicio'));if(chosen){setPlanId(chosen.id);setWithCrm(chosen.crm);if(window.location.hash==='#cotizador')requestAnimationFrame(()=>document.getElementById('cotizador')?.scrollIntoView({block:'start',behavior:'instant'}));}};sync();window.addEventListener('popstate',sync);return()=>window.removeEventListener('popstate',sync)},[]);
  function setPlan(id:string){const offer=findOffer(id);if(!offer)return;if(offer.webPrice)setWithCrm(offer.crm);setPlanId(id)}
  function toggleCrm(value:boolean,kind:'web'|'pack'){setWithCrm(value);setPlanId(current=>{const offer=findOffer(current);return offer?.webPrice?offerWithCrm(offer,value).id:offersFor(kind,false,value)[0].id})}
- function choose(id:string){setPlan(id);document.querySelector('#cotizador')?.scrollIntoView({behavior:'smooth',block:'start'});}
- useEffect(()=>{const mainEl=main.current;if(!mainEl)return;gsap.registerPlugin(ScrollTrigger);const mm=gsap.matchMedia();mm.add('(prefers-reduced-motion: no-preference)',()=>{const ctx=gsap.context(()=>{gsap.from('.hero-title > span',{y:56,opacity:0,stagger:.12,duration:.85,ease:'power3.out'});gsap.from('.hero-copy > p, .hero-actions, .hero-price',{opacity:0,y:20,stagger:.1,duration:.65,delay:.45});gsap.to('.process-track > div',{scaleX:1,ease:'none',scrollTrigger:{trigger:'.process-grid',start:'top 86%',end:'bottom 58%',scrub:true}});gsap.utils.toArray<HTMLElement>('.service-row, .bento, .process-step').forEach(el=>gsap.from(el,{y:26,opacity:0,duration:.6,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 92%',once:true}}))},mainEl);return()=>ctx.revert()});return()=>mm.revert()},[]);
+ function choose(id:string){setPlan(id);document.querySelector('#cotizador')?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});}
+ useEffect(()=>{
+  const mainEl=main.current,media=matchMedia('(min-width: 761px) and (prefers-reduced-motion: no-preference)');if(!mainEl||!media.matches)return;
+  let disposed=false,cleanup:(()=>void)|undefined;
+  const timer=setTimeout(()=>{void Promise.all([import('gsap'),import('gsap/ScrollTrigger')]).then(([g,st])=>{
+   if(disposed||!media.matches)return;const gsap=g.default;gsap.registerPlugin(st.ScrollTrigger);
+   const mm=gsap.matchMedia();mm.add('(min-width: 761px) and (prefers-reduced-motion: no-preference)',()=>{
+    const ctx=gsap.context(()=>{
+     gsap.to('.process-track > div',{scaleX:1,ease:'none',scrollTrigger:{trigger:'.process-grid',start:'top 86%',end:'bottom 58%',scrub:true}});
+     gsap.utils.toArray<HTMLElement>('.service-row, .bento, .process-step').filter(el=>el.getBoundingClientRect().top>window.innerHeight).forEach(el=>gsap.from(el,{y:18,opacity:.75,duration:.5,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 92%',once:true}}));
+    },mainEl);return()=>ctx.revert()
+   });cleanup=()=>mm.revert();
+  }).catch(()=>{/* Static layout remains available. */});},700);
+  return()=>{disposed=true;clearTimeout(timer);cleanup?.()};
+ },[]);
  return <><a href="#main" className="skip-link">Saltar al contenido</a><PublicNav home/><main id="main" ref={main} className="home-v2"><Hero/><div className="capability-strip"><div className="shell"><a href="/servicios/landing-page/"><Globe2 size={19}/> DISEÑO WEB</a><a href="/servicios/ecommerce/"><ShoppingBag size={19}/> E-COMMERCE</a><a href="/servicios/crm/"><UsersRound size={19}/> CRM Y GESTIÓN</a><a href="/servicios/marketing/"><Layers size={19}/> MARKETING</a><a href="/servicios/meta-ads/"><MousePointer2 size={19}/> META ADS</a></div></div><Services choose={choose} withCrm={withCrm} onCrmChange={value=>toggleCrm(value,'web')}/><Portfolio/><MarketingServices choose={choose} withCrm={withCrm} onCrmChange={value=>toggleCrm(value,'pack')}/><IndustrySolutions/><SmartCalculator planId={plan} setPlan={setPlan} withCrm={withCrm}/><GrowthHub/><About/><Process/><Faq/><Contact planId={plan}/></main><Footer/></>
 }
+
