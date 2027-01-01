@@ -19,8 +19,8 @@ export async function clientData(email:string){
  const sql=database();
  // A verified email is always used as the ownership filter, never a submitted project id.
  const [projects,items]=await Promise.all([
-  sql`SELECT id::text,business_name,title,service,phase,progress,summary,next_step,updated_at FROM public.lucber_client_projects WHERE client_email=${email} AND active ORDER BY updated_at DESC,id DESC`,
-  sql`SELECT i.id::text,i.project_id::text,i.kind,i.title,i.details,i.channel,i.due_on::text,i.state,i.client_note,i.reviewed_at,i.updated_at::text FROM public.lucber_client_items i JOIN public.lucber_client_projects p ON p.id=i.project_id WHERE p.client_email=${email} AND p.active AND i.visible ORDER BY i.due_on NULLS LAST,i.id DESC`
+  sql`SELECT id::text,business_name,title,service,phase,progress,summary,next_step,updated_at::text FROM public.lucber_client_projects WHERE client_email=${email} AND active ORDER BY updated_at DESC,id DESC`,
+  sql`SELECT i.id::text,i.project_id::text,i.kind,i.title,i.details,i.channel,i.due_on::text,i.state,i.client_note,i.reviewed_at::text,i.updated_at::text FROM public.lucber_client_items i JOIN public.lucber_client_projects p ON p.id=i.project_id WHERE p.client_email=${email} AND p.active AND i.visible ORDER BY i.due_on NULLS LAST,i.id DESC`
  ]);
  return {projects,items};
 }
@@ -39,3 +39,4 @@ export async function ensureClientAuth(email:string,name:string){
   return await exists();
  }catch{return await exists().catch(()=>false);}
 }
+
