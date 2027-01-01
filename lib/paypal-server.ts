@@ -14,11 +14,11 @@ const uuid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{
 const site='https://www.lucberdigital.com';
 async function find(mode:PayPalMode,id:string){return (await database()`SELECT * FROM public.lucber_paypal_orders WHERE mode=${mode} AND id=${id}::uuid`)[0] as Local|undefined}
 function lockKey(local:Local){return local.charge_id?'lucber-charge:'+local.charge_id:'lucber-paypal-test:'+local.id}
-async function makeOrder(local:Local,returnUrl:string){
+async function makeOrder(local:Local,returnUrl:string,cancelUrl=returnUrl){
  const mode=local.mode;if(!['creating','open'].includes(local.state)||local.merchant_id!==ppConfig(mode).merchant)throw Error('paypal_state');
  if(local.order_id&&ppCheckout(local.checkout_url,mode))return local.checkout_url;
  // A retained local UUID makes provider creation idempotent after a network error.
- const order=await ppRequest(mode,'/v2/checkout/orders',{method:'POST',headers:{'PayPal-Request-Id':local.id,Prefer:'return=representation'},body:JSON.stringify({intent:'CAPTURE',purchase_units:[{reference_id:local.id,custom_id:'lucber-'+local.id,description:mode==='sandbox'?'Lucber Digital · pago ficticio':'Lucber Digital · servicio acordado',amount:{currency_code:'USD',value:ppAmount(local.amount_usd_cents)},payee:{merchant_id:local.merchant_id}}],payment_source:{paypal:{experience_context:{brand_name:'Lucber Digital',shipping_preference:'NO_SHIPPING',user_action:'PAY_NOW',return_url:returnUrl,cancel_url:returnUrl}}}})});
+ const order=await ppRequest(mode,'/v2/checkout/orders',{method:'POST',headers:{'PayPal-Request-Id':local.id,Prefer:'return=representation'},body:JSON.stringify({intent:'CAPTURE',purchase_units:[{reference_id:local.id,custom_id:'lucber-'+local.id,description:mode==='sandbox'?'Lucber Digital · pago ficticio':'Lucber Digital · servicio acordado',amount:{currency_code:'USD',value:ppAmount(local.amount_usd_cents)},payee:{merchant_id:local.merchant_id}}],payment_source:{paypal:{experience_context:{brand_name:'Lucber Digital',shipping_preference:'NO_SHIPPING',user_action:'PAY_NOW',return_url:returnUrl,cancel_url:cancelUrl}}}})});
  const href=list(order.links).find(l=>l.rel==='payer-action'||l.rel==='approve')?.href;
  if(!ppVerifyOrder(order,local)||!ppCheckout(href,mode)){await database()`UPDATE public.lucber_paypal_orders SET state='review',provider_status='ORDER_MISMATCH',updated_at=now() WHERE id=${local.id}::uuid AND state='creating'`;throw Error('paypal_order_mismatch')}
  const rows=await database()`UPDATE public.lucber_paypal_orders SET order_id=${String(order.id)},checkout_url=${String(href)},state='open',provider_status=${String(order.status||'CREATED')},updated_at=now() WHERE id=${local.id}::uuid AND state='creating' RETURNING checkout_url`;
@@ -46,12 +46,12 @@ export async function startPayPal(project:string,charge:string,email:string,expe
  if(!local||!['creating','open'].includes(local.state)||Number(local.amount_usd_cents)!==expected||local.merchant_id!==merchant)return conflict();
  if(local.order_id){await reconcilePayPal('live',local.order_id,local.provider_status!=='INSTRUMENT_DECLINED');local=await find('live',local.id);if(!local||!['creating','open'].includes(local.state))return conflict('El pago ya cambió de estado. Actualizá el presupuesto.');}
  const back=site+'/clientes/?pago=paypal&proyecto='+project+'&cobro='+charge;
- return json({url:await makeOrder(local,back)});
+ return json({url:await makeOrder(local,back,back+'&resultado=cancelado')});
 }
-export async function refreshPayPal(charge:string){
+export async function refreshPayPal(charge:string,captureApproved=false){
  const rows=await database()`SELECT order_id FROM public.lucber_paypal_orders WHERE charge_id=${charge}::bigint AND mode='live' AND order_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`;
  if(!rows.length)return conflict('Todavía no hay una orden de PayPal.');
- await reconcilePayPal('live',String(rows[0].order_id),true);return json({ok:true});
+ await reconcilePayPal('live',String(rows[0].order_id),captureApproved);return json({ok:true});
 }
 async function review(local:Local,status:string){
  const sql=database();
