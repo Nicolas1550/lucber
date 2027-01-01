@@ -142,6 +142,15 @@ export async function paypalTest(r:Request){
  try{
   const sql=database();
   if(r.method==='POST'){
+   const body=await readBody(r);if(!body)return bad();
+   if(body.action==='reconcile'){
+    // Only the latest Sandbox order, never a live charge. PayPal itself must confirm approval.
+    const row=(await sql`SELECT id,order_id FROM public.lucber_paypal_orders WHERE mode='sandbox' AND order_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`)[0];
+    if(!row||!ppId(row.order_id))return conflict('No hay una prueba para consultar.');
+    await reconcilePayPal('sandbox',row.order_id,true);
+    const latest=await find('sandbox',String(row.id));return latest?json(testData(latest)):conflict();
+   }
+   if(body.action!==undefined)return bad();
    if((await sql`SELECT 1 FROM public.lucber_paypal_orders WHERE mode='sandbox' AND created_at>now()-interval '1 minute' LIMIT 1`).length)return conflict('Esperá un minuto para generar otra prueba.');
    const id=randomUUID(),rows=await sql`INSERT INTO public.lucber_paypal_orders(id,mode,amount_usd_cents,merchant_id,capture_key) VALUES(${id}::uuid,'sandbox',200,${ppConfig('sandbox').merchant},${randomUUID()}::uuid) RETURNING *`;
    const local=rows[0] as Local;await makeOrder(local,site+'/admin/');return json(testData((await find('sandbox',id))!));
