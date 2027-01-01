@@ -16,3 +16,5 @@ CREATE TABLE IF NOT EXISTS public.lucber_workspace_notes (
 );
 CREATE INDEX IF NOT EXISTS lucber_workspace_notes_owner_idx ON public.lucber_workspace_notes(owner_email,archived,updated_at DESC);
 CREATE INDEX IF NOT EXISTS lucber_workspace_notes_team_idx ON public.lucber_workspace_notes(archived,updated_at DESC) WHERE visibility='team';
+-- Match the existing internal task tables: no public/application-client policies.
+ALTER TABLE public.lucber_workspace_notes ENABLE ROW LEVEL SECURITY;
