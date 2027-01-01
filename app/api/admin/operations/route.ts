@@ -3,6 +3,7 @@ import {database} from '@/lib/metrics-server';
 import {json,readBody,validOrigin} from '@/lib/chat-server';
 import {argentinaToday,addDays,validDate} from '@/lib/commercial-shared';
 import {isId} from '@/lib/portal-shared';
+import {taskStorage} from '@/lib/admin-workspace';
 export const dynamic='force-dynamic';
 const admins=()=>[...new Set((process.env.ADMIN_EMAILS||'').split(',').map(e=>e.trim().toLowerCase()).filter(Boolean))];
 export async function GET(){
@@ -11,7 +12,7 @@ export async function GET(){
  const sql=database(),today=argentinaToday(),week=addDays(today,7),month=today.slice(0,7)+'-01';
  const [projects,tasks,subscriptions,time,expenses,results,monthly,alerts]=await Promise.all([
  sql`SELECT id::text,title,business_name,active,phase,progress FROM public.lucber_client_projects ORDER BY active DESC,updated_at DESC`,
- sql`SELECT id::text,project_id::text,title,notes,assignee,priority,status,due_on::text FROM public.lucber_agency_tasks WHERE status!='archived' ORDER BY CASE priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,due_on NULLS LAST,id DESC`,
+ sql`SELECT id::text,project_id::text,title,notes,assignee,priority,CASE WHEN status='doing' AND in_review THEN 'review' ELSE status END AS status,due_on::text FROM public.lucber_agency_tasks WHERE status!='archived' ORDER BY CASE priority WHEN 'high' THEN 0 WHEN 'normal' THEN 1 ELSE 2 END,due_on NULLS LAST,id DESC`,
  sql`SELECT s.id::text,s.project_id::text,s.title,s.currency,s.amount_cents::text,s.next_due_on::text,s.billing_day,s.status,s.notes,s.latest_charge_id::text,p.active AS project_active,c.cancelled_at,coalesce((SELECT sum(amount_cents) FROM public.lucber_project_payments WHERE charge_id=c.id AND voided_at IS NULL),0)::text AS last_paid,c.amount_cents::text AS last_amount FROM public.lucber_agency_subscriptions s JOIN public.lucber_client_projects p ON p.id=s.project_id LEFT JOIN public.lucber_project_charges c ON c.id=s.latest_charge_id ORDER BY s.next_due_on,s.id`,
  sql`SELECT id::text,project_id::text,description,worked_on::text,minutes,currency,hourly_cents::text,recorded_by FROM public.lucber_agency_time WHERE voided_at IS NULL ORDER BY worked_on DESC,id DESC LIMIT 500`,
  sql`SELECT e.id::text,e.description,e.currency,e.amount_cents::text,e.spent_on::text,l.project_id::text FROM public.lucber_crm_expenses e LEFT JOIN public.lucber_agency_expense_links l ON l.expense_id=e.id WHERE e.voided_at IS NULL ORDER BY e.spent_on DESC,e.id DESC LIMIT 1000`,
@@ -36,12 +37,13 @@ export async function POST(request:Request){
  try{
  const sql=database();
  if(b.action==='task'){
+ const state=taskStorage(b.status);
  const title=str(b.title,150,2),notes=str(b.notes,2000),assignee=str(b.assignee,160),project=b.project_id||null,due=b.due_on||null;
- if(!title||notes===null||assignee===null||(assignee&&!adminAllowed(assignee))||(project&&!isId(project))||(due&&!validDate(due))||!['low','normal','high'].includes(String(b.priority))||!['todo','doing','done'].includes(String(b.status)))return invalid();
- if(b.id){if(!isId(b.id))return invalid();return result(await sql`UPDATE public.lucber_agency_tasks SET title=${title},notes=${notes},assignee=${assignee},project_id=${project}::bigint,due_on=${due}::date,priority=${b.priority},status=${b.status},updated_at=now() WHERE id=${b.id}::bigint AND status!='archived' RETURNING id`)}
- return result(await sql`INSERT INTO public.lucber_agency_tasks(title,notes,assignee,project_id,due_on,priority,status,created_by) VALUES(${title},${notes},${assignee},${project}::bigint,${due}::date,${b.priority},${b.status},${user.email}) RETURNING id`)
+ if(!title||notes===null||assignee===null||(assignee&&!adminAllowed(assignee))||(project&&!isId(project))||(due&&!validDate(due))||!['low','normal','high'].includes(String(b.priority))||(!state||state.status==='archived'))return invalid();
+ if(b.id){if(!isId(b.id))return invalid();return result(await sql`UPDATE public.lucber_agency_tasks SET title=${title},notes=${notes},assignee=${assignee},project_id=${project}::bigint,due_on=${due}::date,priority=${b.priority},status=${state.status},in_review=${state.inReview},updated_at=now() WHERE id=${b.id}::bigint AND status!='archived' RETURNING id`)}
+ return result(await sql`INSERT INTO public.lucber_agency_tasks(title,notes,assignee,project_id,due_on,priority,status,in_review,created_by) VALUES(${title},${notes},${assignee},${project}::bigint,${due}::date,${b.priority},${state.status},${state.inReview},${user.email}) RETURNING id`)
  }
- if(b.action==='move_task'&&isId(b.id)&&['todo','doing','done','archived'].includes(String(b.status)))return result(await sql`UPDATE public.lucber_agency_tasks SET status=${b.status},updated_at=now() WHERE id=${b.id}::bigint AND status!='archived' RETURNING id`);
+ if(b.action==='move_task'&&isId(b.id)){const state=taskStorage(b.status);if(!state)return invalid();return result(await sql`UPDATE public.lucber_agency_tasks SET status=${state.status},in_review=${state.inReview},updated_at=now() WHERE id=${b.id}::bigint AND status!='archived' RETURNING id`);}
  if(b.action==='subscription'){
  const title=str(b.title,120,2),notes=str(b.notes,1000),amount=money(b.amount_cents),day=Number(b.billing_day);
  if(!title||notes===null||!amount||!currency(b.currency)||!isId(b.project_id)||!validDate(b.next_due_on)||!Number.isInteger(day)||day<1||day>31||!['active','paused','cancelled'].includes(String(b.status)))return invalid();
@@ -62,3 +64,4 @@ export async function POST(request:Request){
  return invalid();
  }catch{return json({error:'No pudimos guardar la operación. Revisá los datos e intentá nuevamente.'},503)}
 }
+

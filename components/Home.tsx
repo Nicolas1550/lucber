@@ -57,7 +57,7 @@ function Services({choose,withCrm,onCrmChange}:{choose:(id:string)=>void;withCrm
   <p className="service-crm-scope">{crmAddon.conditions}</p><div className="service-crm-actions"><a href="/demos/crm/" className="text-action">Probar la demo CRM <ArrowUpRight size={15}/></a><a href="/servicios/crm/" className="text-action">Ver funcionalidades <ArrowUpRight size={15}/></a></div>
  </section>
  <div className="service-list">{plans.map((p,i)=>{const Icon=serviceIcons[i],offer=offers[i];return <article className={'service-row service-'+i} key={p.id}>
- <div className="service-icon"><Icon size={35} strokeWidth={1.4}/></div><div className="service-name"><span>{p.label}</span><h3>{p.name}</h3><p>{p.description}</p><a className="service-detail-link" href={serviceHref(['landing-page','cms','ecommerce'][i])}>Ver detalles <ArrowUpRight size={14}/></a></div>
+ <div className="service-icon"><Icon size={35} strokeWidth={1.4}/></div><div className="service-name"><span>{p.label}</span><h3>{p.name}</h3><p>{p.description}</p><a className="service-detail-link" aria-label={`Ver detalles de ${p.name}`} href={serviceHref(['landing-page','cms','ecommerce'][i])}>Ver detalles <ArrowUpRight size={14}/></a></div>
  <ul className="service-features">{p.features.map(f=><li key={f}><Check size={16}/>{f}</li>)}{withCrm&&<li className="service-crm-included"><UsersRound size={16}/> CRM integrado incluido</li>}</ul>
  <div className="service-price"><div className="service-price-main" aria-live="polite"><b>{amount(offer.price)}</b><small>{currency}</small></div>{withCrm&&<div className="service-crm-breakdown"><span>Web: {price(p.price)}</span><span>CRM: +{price(crmAddon.price)}</span></div>}<button className={'button '+(i===1?'button-dark':'button-dark-outline')} onClick={()=>choose(offer.id)}>Personalizar <ArrowDown size={15}/></button></div>
  </article>})}</div>
@@ -98,7 +98,7 @@ export default function Home(){
    const mm=gsap.matchMedia();mm.add('(min-width: 761px) and (prefers-reduced-motion: no-preference)',()=>{
     const ctx=gsap.context(()=>{
      gsap.to('.process-track > div',{scaleX:1,ease:'none',scrollTrigger:{trigger:'.process-grid',start:'top 86%',end:'bottom 58%',scrub:true}});
-     gsap.utils.toArray<HTMLElement>('.service-row, .bento, .process-step').filter(el=>el.getBoundingClientRect().top>window.innerHeight).forEach(el=>gsap.from(el,{y:18,opacity:.75,duration:.5,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 92%',once:true}}));
+     gsap.utils.toArray<HTMLElement>('.service-row, .bento, .process-step').filter(el=>el.getBoundingClientRect().top>window.innerHeight).forEach(el=>gsap.from(el,{y:18,duration:.5,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 92%',once:true}}));
     },mainEl);return()=>ctx.revert()
    });cleanup=()=>mm.revert();
   }).catch(()=>{/* Static layout remains available. */});},700);
