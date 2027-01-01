@@ -35,6 +35,9 @@ export async function ppRequest(mode:PayPalMode,path:string,init:RequestInit={})
   const debugId=validId(error.debug_id)?error.debug_id:null;
   throw new PayPalRequestError(res.status,typeof issue==='string'?issue:'UNKNOWN',debugId);
  }
+ if(init.method==='POST'&&/^\/v1\/notifications\/webhooks-events\/[A-Za-z0-9_-]{5,100}\/resend$/.test(path)){
+  const body=await res.text();return body?JSON.parse(body) as Record<string,unknown>:{};
+ }
  return await res.json() as Record<string,unknown>;
 }
 type Obj=Record<string,unknown>;
