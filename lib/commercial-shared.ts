@@ -1,5 +1,5 @@
 import {findOffer} from './offers';
-export const sources={instagram:'Instagram',facebook:'Facebook',google:'Google',tiktok:'TikTok',linkedin:'LinkedIn',whatsapp:'WhatsApp',email:'Correo',direct:'Directo / sin referencia',referral:'Otro sitio',unknown:'Sin atribución'} as const;
+export const sources={instagram:'Instagram',facebook:'Facebook',google:'Google',tiktok:'TikTok',youtube:'YouTube',linkedin:'LinkedIn',whatsapp:'WhatsApp',email:'Correo',direct:'Directo / sin referencia',referral:'Otro sitio',unknown:'Sin atribución'} as const;
 export type Source=keyof typeof sources;
 export type Attribution={source:Source,campaign:string,content:string};
 export const noAttribution:Attribution={source:'unknown',campaign:'',content:''};

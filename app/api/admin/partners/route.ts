@@ -5,11 +5,11 @@ import {json,readBody,validOrigin} from '@/lib/chat-server';
 import {ensureClientAuth} from '@/lib/portal-server';
 import {normalizedEmail,isId,cleanText} from '@/lib/portal-shared';
 import {partnerData,createPartnerLink} from '@/lib/partners-server';
-import {normalizedContact,validPartnerSlug,partnerSlug} from '@/lib/partners-shared';
+import {normalizedContact,validPartnerSlug,partnerSlug,partnerPage} from '@/lib/partners-shared';
 export const dynamic='force-dynamic';
-export async function GET(){
+export async function GET(request?:Request){
  if(!await adminSession())return json({error:'Iniciá sesión.'},401);
- try{return json(await partnerData(null));}catch{return json({error:'No pudimos cargar Partners.'},503);}
+ try{const params=request?new URL(request.url).searchParams:null,filter=params?.get('partner')||null;if(filter&&!isId(filter))return json({error:'Partner inválido.'},400);return json(await partnerData(filter,true,partnerPage(params?.get('refPage')),partnerPage(params?.get('payPage'))));}catch{return json({error:'No pudimos cargar Partners.'},503);}
 }
 export async function POST(request:Request){
  if(!validOrigin(request))return json({error:'Solicitud no permitida.'},403);
@@ -24,10 +24,13 @@ export async function POST(request:Request){
    const conflict=await sql`SELECT 1 FROM public.lucber_partners WHERE email=${email} UNION ALL SELECT 1 FROM public.lucber_partner_links WHERE slug=${slug}`;
    if(conflict.length)return json({error:'El correo o el enlace ya está registrado.'},409);
    if(!await ensureClientAuth(email,name))return json({error:'No pudimos provisionar su cuenta de acceso. Reintentá con una sesión de administrador válida.'},503);
-   const rows=await sql`WITH p AS (INSERT INTO public.lucber_partners(name,email,commission_bps,created_by) VALUES(${name},${email},${rate},${user.email}) RETURNING id),
-    l AS (INSERT INTO public.lucber_partner_links(partner_id,slug,channel,label) SELECT id,${slug},'tiktok','TikTok · enlace principal' FROM p RETURNING id),
+   // One transaction provisions the account and every network, or creates none.
+   const [rows]=await sql.transaction([
+    sql`WITH p AS (INSERT INTO public.lucber_partners(name,email,commission_bps,created_by) VALUES(${name},${email},${rate},${user.email}) RETURNING id),
     a AS (INSERT INTO public.lucber_partner_audit(partner_id,actor,action,detail) SELECT id,${user.email},'created',${slug} FROM p RETURNING id)
-    SELECT id::text FROM p`;
+    SELECT id::text FROM p`,
+    sql`SELECT public.lucber_provision_partner_links(id,${slug},${user.email}) FROM public.lucber_partners WHERE email=${email}`
+   ]);
    return json({ok:true,id:rows[0]?.id});
   }
   if(b.action==='update'&&isId(b.id)&&typeof b.active==='boolean'){

@@ -1,8 +1,9 @@
 import {partnerData,partnerIdentity,createPartnerLink} from '@/lib/partners-server';
 import {json,readBody,validOrigin} from '@/lib/chat-server';
+import {partnerPage} from '@/lib/partners-shared';
 export const dynamic='force-dynamic';
-export async function GET(){
- try{const user=await partnerIdentity();if(!user)return json({error:'Acceso no habilitado.'},401);return json(await partnerData(user.id));}
+export async function GET(request?:Request){
+ try{const user=await partnerIdentity();if(!user)return json({error:'Acceso no habilitado.'},401);const params=request?new URL(request.url).searchParams:null;return json(await partnerData(user.id,false,partnerPage(params?.get('refPage')),partnerPage(params?.get('payPage'))));}
  catch{return json({error:'No pudimos cargar tu cuenta.'},503);}
 }
 export async function POST(request:Request){
