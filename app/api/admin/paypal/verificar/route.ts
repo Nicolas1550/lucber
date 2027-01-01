@@ -33,7 +33,10 @@ async function latestSandbox(){
   const order=await ppRequest('sandbox','/v2/checkout/orders/'+local.order_id);
   const matches=ppVerifyOrder(order,local);
   const result=matches?ppCaptureResult(order,Number(local.amount_usd_cents)):null;
-  return {localStatus:String(row.provider_status),providerStatus:matches?String(order.status):'ORDER_MISMATCH',captureStatus:result?.status||null,verifiedEvents:events.map(e=>String(e.event_type)),accredited:matches&&result?.state==='paid'&&row.state==='paid'};
+  const reported=await Promise.all([row.order_id,result?.capture].filter(ppId).map(async id=>{
+   try{return list((await ppRequest('sandbox','/v1/notifications/webhooks-events?transaction_id='+encodeURIComponent(id))).events).map(e=>String(e.event_type))}catch{return null}
+  }));
+  return {localStatus:String(row.provider_status),providerStatus:matches?String(order.status):'ORDER_MISMATCH',captureStatus:result?.status||null,verifiedEvents:events.map(e=>String(e.event_type)),providerEvents:reported.every(e=>e!==null)?[...new Set(reported.flat())]:null,accredited:matches&&result?.state==='paid'&&row.state==='paid'};
  }catch{return {error:'No se pudo consultar la última prueba.'}}
 }
 
