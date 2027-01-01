@@ -44,7 +44,7 @@ export async function startPayPal(project:string,charge:string,email:string,expe
   local=rows[0] as Local|undefined;
  }
  if(!local||!['creating','open'].includes(local.state)||Number(local.amount_usd_cents)!==expected||local.merchant_id!==merchant)return conflict();
- if(local.order_id){await reconcilePayPal('live',local.order_id,true);local=await find('live',local.id);if(!local||!['creating','open'].includes(local.state))return conflict('El pago ya cambió de estado. Actualizá el presupuesto.');}
+ if(local.order_id){await reconcilePayPal('live',local.order_id,local.provider_status!=='INSTRUMENT_DECLINED');local=await find('live',local.id);if(!local||!['creating','open'].includes(local.state))return conflict('El pago ya cambió de estado. Actualizá el presupuesto.');}
  const back=site+'/clientes/?pago=paypal&proyecto='+project+'&cobro='+charge;
  return json({url:await makeOrder(local,back)});
 }
@@ -73,11 +73,23 @@ export async function reconcilePayPal(mode:PayPalMode,orderId:string,captureAppr
   // Capture can occur via the return page or a verified approval webhook.
   // Both use the same UUID, and the final ledger update is locked per charge.
   try{const captured=await ppRequest(mode,'/v2/checkout/orders/'+orderId+'/capture',{method:'POST',headers:{'PayPal-Request-Id':local.capture_key,Prefer:'return=representation'},body:'{}'});if(ppVerifyOrder(captured,local))order=captured;else order=await ppRequest(mode,'/v2/checkout/orders/'+orderId);}
-  catch(e){order=await ppRequest(mode,'/v2/checkout/orders/'+orderId);if(order.status==='APPROVED'&&ppCaptureResult(order,Number(local.amount_usd_cents)).state==='open')throw e instanceof PayPalRequestError?e:Error('paypal_capture_pending_retry');}
+  catch(e){
+   order=await ppRequest(mode,'/v2/checkout/orders/'+orderId);
+   if(order.status==='APPROVED'&&ppCaptureResult(order,Number(local.amount_usd_cents)).state==='open'){
+    if(e instanceof PayPalRequestError&&e.issue==='INSTRUMENT_DECLINED'&&ppVerifyOrder(order,local)){
+     // The provider declined the funding instrument; the order still exists, so prevent duplicate collection.
+     const [,changed]=await sql.transaction([sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey(local)},0))`,sql`UPDATE public.lucber_paypal_orders SET state='open',provider_status='INSTRUMENT_DECLINED',updated_at=now() WHERE id=${local.id}::uuid AND state IN ('creating','open') AND provider_status<>'INSTRUMENT_DECLINED' RETURNING id`]);
+     if(changed.length)await notify(local,'terminal');return;
+    }
+    throw e instanceof PayPalRequestError?e:Error('paypal_capture_pending_retry');
+   }
+  }
   if(!ppVerifyOrder(order,local)){await review(local,'CAPTURE_ORDER_MISMATCH');throw Error('paypal_order_mismatch')}
   result=ppCaptureResult(order,Number(local.amount_usd_cents));
  }
  const lock=sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey(local)},0))`,{state,status,capture,gross,fee,net}=result;
+ // A read-only refresh of the still-approved declined order must not hide the funding failure.
+ if(!captureApproved&&state==='open'&&local.provider_status==='INSTRUMENT_DECLINED')return;
  if(state==='paid'&&mode==='live'){
   const [,paid,reviewed]=await sql.transaction([lock,sql`WITH eligible AS (
    SELECT x.id,x.charge_id,x.amount_ars_cents FROM public.lucber_paypal_orders x JOIN public.lucber_project_charges c ON c.id=x.charge_id
@@ -120,9 +132,9 @@ export async function paypalWebhook(r:Request,mode:PayPalMode){
     if(local)await review(local,eventType);
    }else {
     await reconcilePayPal(mode,orderId,eventType==='CHECKOUT.ORDER.APPROVED');
-    const local=(await sql`SELECT state FROM public.lucber_paypal_orders WHERE mode=${mode} AND order_id=${orderId}`)[0];
+    const local=(await sql`SELECT state,provider_status FROM public.lucber_paypal_orders WHERE mode=${mode} AND order_id=${orderId}`)[0];
     // PayPal may deliver an event before its order read is consistent. Retry rather than acknowledge a stale read.
-    if(local&&['creating','open'].includes(String(local.state))){
+    if(local&&['creating','open'].includes(String(local.state))&&!(eventType==='CHECKOUT.ORDER.APPROVED'&&local.provider_status==='INSTRUMENT_DECLINED')){
      if(eventType==='CHECKOUT.ORDER.DECLINED') {
       const x=(await sql`SELECT * FROM public.lucber_paypal_orders WHERE mode=${mode} AND order_id=${orderId}`)[0] as Local;
       await review(x,'ORDER_DECLINED_REQUIRES_REVIEW');
