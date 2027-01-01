@@ -122,7 +122,7 @@ export async function paypalWebhook(r:Request,mode:PayPalMode){
     await reconcilePayPal(mode,orderId,eventType==='CHECKOUT.ORDER.APPROVED');
     const local=(await sql`SELECT state FROM public.lucber_paypal_orders WHERE mode=${mode} AND order_id=${orderId}`)[0];
     // PayPal may deliver an event before its order read is consistent. Retry rather than acknowledge a stale read.
-    if(local&&['creating','open'].includes(String(local.state))&&eventType!=='CHECKOUT.ORDER.APPROVED'){
+    if(local&&['creating','open'].includes(String(local.state))){
      if(eventType==='CHECKOUT.ORDER.DECLINED') {
       const x=(await sql`SELECT * FROM public.lucber_paypal_orders WHERE mode=${mode} AND order_id=${orderId}`)[0] as Local;
       await review(x,'ORDER_DECLINED_REQUIRES_REVIEW');
