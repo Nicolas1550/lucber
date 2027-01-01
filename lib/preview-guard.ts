@@ -4,6 +4,6 @@ export const previewReadOnly=()=>process.env.VERCEL_ENV==='preview'&&process.env
 export function previewBlocked(path:string,method:string){
  if(!previewReadOnly()||!path.startsWith('/api/'))return false;
  if(path.startsWith('/api/auth/'))return false; // Existing verified sign-in/session flows.
- if(path.startsWith('/api/cron/')||/^\/api\/admin\/(?:paypal|mercadopago)\/prueba(?:\/|$)/.test(path))return true;
+ if(path.startsWith('/api/cron/')||/^\/api\/admin\/mercadopago\/prueba(?:\/|$)/.test(path))return true;
  return !['GET','HEAD','OPTIONS'].includes(method);
 }

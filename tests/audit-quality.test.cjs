@@ -92,7 +92,7 @@ test('preview prevents real contact, project, payment and cron mutations by defa
   assert.equal(guard.previewBlocked('/api/admin/clientes/','POST'),true);
   assert.equal(guard.previewBlocked('/api/clientes/presupuestos/','POST'),true);
   assert.equal(guard.previewBlocked('/api/cron/growth/','GET'),true);
-  assert.equal(guard.previewBlocked('/api/admin/paypal/prueba/','GET'),true);
+  assert.equal(guard.previewBlocked('/api/admin/mercadopago/prueba/','GET'),true);
   assert.equal(guard.previewBlocked('/api/admin/centro/','GET'),false);
   process.env.VERCEL_ENV='production';assert.equal(guard.previewBlocked('/api/chat/lead/','POST'),false);
  }finally{if(previous===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=previous;if(flag===undefined)delete process.env.LUCBER_PREVIEW_WRITES;else process.env.LUCBER_PREVIEW_WRITES=flag}

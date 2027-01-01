@@ -19,12 +19,11 @@ export async function GET(request:Request){
    sql`SELECT count(*) FILTER(WHERE read_at IS NULL)::int AS unread,count(*) FILTER(WHERE status IN ('new','contacted','quoted') AND follow_up_on<=(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date)::int AS due,count(*) FILTER(WHERE status IN ('new','contacted','quoted') AND proposal_valid_until<(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date)::int AS expired FROM public.lucber_chat_leads`,
    sql`SELECT count(*)::int AS total FROM public.lucber_client_messages m JOIN public.lucber_client_projects p ON p.id=m.project_id WHERE p.active AND m.sender_role='client' AND m.read_at IS NULL`,
    sql`SELECT count(*)::int AS total FROM public.lucber_project_tickets t JOIN public.lucber_client_projects p ON p.id=t.project_id WHERE p.active AND t.status IN ('open','working')`,
-   sql`SELECT ((SELECT count(*) FROM public.lucber_paypal_orders WHERE mode='live' AND state='review')+(SELECT count(*) FROM public.lucber_mp_orders WHERE state='review')+(SELECT count(*) FROM public.lucber_transfer_reports WHERE status='pending'))::int AS total`,
+   sql`SELECT ((SELECT count(*) FROM public.lucber_mp_orders WHERE state='review')+(SELECT count(*) FROM public.lucber_transfer_reports WHERE status='pending'))::int AS total`,
    sql`WITH pending AS (
     SELECT m.project_id,'messages'::text AS kind FROM public.lucber_client_messages m WHERE m.sender_role='client' AND m.read_at IS NULL
     UNION ALL SELECT t.project_id,'support' FROM public.lucber_project_tickets t WHERE t.status IN ('open','working')
     UNION ALL SELECT c.project_id,'quotes' FROM public.lucber_transfer_reports t JOIN public.lucber_project_charges c ON c.id=t.charge_id WHERE t.status='pending'
-    UNION ALL SELECT c.project_id,'quotes' FROM public.lucber_paypal_orders t JOIN public.lucber_project_charges c ON c.id=t.charge_id WHERE t.mode='live' AND t.state='review'
     UNION ALL SELECT c.project_id,'quotes' FROM public.lucber_mp_orders t JOIN public.lucber_project_charges c ON c.id=t.charge_id WHERE t.state='review'
    ) SELECT p.id::text,p.title,p.business_name AS subtitle,x.kind,count(*)::int AS total FROM pending x JOIN public.lucber_client_projects p ON p.id=x.project_id WHERE p.active OR x.kind='quotes' GROUP BY p.id,x.kind ORDER BY total DESC,p.id DESC LIMIT 15`
   ]);
