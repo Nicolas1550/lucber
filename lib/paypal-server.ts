@@ -4,7 +4,7 @@ import {getExchangeRate} from './exchange-rate';
 import {internationalMarkup,internationalUSDCents} from './currency';
 import {json,readBody,validOrigin} from './chat-server';
 import {adminSession} from './admin-auth';
-import {ppAmount,ppCheckout,ppConfig,ppEnabled,ppReady,ppRequest,ppVerifyOrder,ppCaptureResult,ppVerifyWebhook,ppId,obj,list,type PayPalMode} from './paypal-api';
+import {ppAmount,ppCheckout,ppConfig,ppEnabled,ppReady,ppRequest,ppVerifyOrder,ppCaptureResult,ppVerifyWebhook,ppId,obj,list,PayPalRequestError,type PayPalMode} from './paypal-api';
 import {sendMail,panelLink} from './notifications';
 type Local={id:string;mode:PayPalMode;charge_id:string|null;amount_ars_cents:string|null;amount_usd_cents:string;merchant_id:string;capture_key:string;order_id:string|null;checkout_url:string|null;state:string;provider_status:string;capture_id:string|null;gross_usd_cents:string|null;fee_usd_cents:string|null;net_usd_cents:string|null;payment_id:string|null};
 const bad=(message='Revisá los datos de pago.')=>json({error:message},400);
@@ -73,7 +73,7 @@ export async function reconcilePayPal(mode:PayPalMode,orderId:string,captureAppr
   // Capture can occur via the return page or a verified approval webhook.
   // Both use the same UUID, and the final ledger update is locked per charge.
   try{const captured=await ppRequest(mode,'/v2/checkout/orders/'+orderId+'/capture',{method:'POST',headers:{'PayPal-Request-Id':local.capture_key,Prefer:'return=representation'},body:'{}'});if(ppVerifyOrder(captured,local))order=captured;else order=await ppRequest(mode,'/v2/checkout/orders/'+orderId);}
-  catch{order=await ppRequest(mode,'/v2/checkout/orders/'+orderId);if(order.status==='APPROVED'&&ppCaptureResult(order,Number(local.amount_usd_cents)).state==='open')throw Error('paypal_capture_pending_retry');}
+  catch(e){order=await ppRequest(mode,'/v2/checkout/orders/'+orderId);if(order.status==='APPROVED'&&ppCaptureResult(order,Number(local.amount_usd_cents)).state==='open')throw e instanceof PayPalRequestError?e:Error('paypal_capture_pending_retry');}
   if(!ppVerifyOrder(order,local)){await review(local,'CAPTURE_ORDER_MISMATCH');throw Error('paypal_order_mismatch')}
   result=ppCaptureResult(order,Number(local.amount_usd_cents));
  }
@@ -143,11 +143,19 @@ export async function paypalTest(r:Request){
   const sql=database();
   if(r.method==='POST'){
    const body=await readBody(r);if(!body)return bad();
-   if(body.action==='reconcile'){
+   if(body.action==='reconcile'||body.action==='resend'){
     // Only the latest Sandbox order, never a live charge. PayPal itself must confirm approval.
     const row=(await sql`SELECT id,order_id FROM public.lucber_paypal_orders WHERE mode='sandbox' AND order_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`)[0];
     if(!row||!ppId(row.order_id))return conflict('No hay una prueba para consultar.');
-    await reconcilePayPal('sandbox',row.order_id,true);
+    if(body.action==='resend'){
+     const orderId=String(row.order_id);
+     const received=await sql`SELECT event_id FROM public.lucber_paypal_events WHERE mode='sandbox' AND order_id=${orderId}`;
+     const seen=new Set(received.map(x=>String(x.event_id)));
+     const reported=await ppRequest('sandbox','/v1/notifications/webhooks-events?transaction_id='+encodeURIComponent(orderId));
+     const missing=list(reported.events).find(e=>ppId(e.id)&&!seen.has(String(e.id))&&e.event_type==='CHECKOUT.ORDER.APPROVED'&&obj(e.resource).id===orderId);
+     if(!missing)return conflict('No hay un evento de aprobación pendiente de reenvío.');
+     await ppRequest('sandbox','/v1/notifications/webhooks-events/'+encodeURIComponent(String(missing.id))+'/resend',{method:'POST',body:JSON.stringify({webhook_ids:[ppConfig('sandbox').webhook]})});
+    }else await reconcilePayPal('sandbox',row.order_id,true);
     const latest=await find('sandbox',String(row.id));return latest?json(testData(latest)):conflict();
    }
    if(body.action!==undefined)return bad();
@@ -159,5 +167,5 @@ export async function paypalTest(r:Request){
   const local=await find('sandbox',id);if(!local)return json({error:'Prueba no disponible.'},404);
   // GET is status only; capture is performed by the signed sandbox approval webhook.
   return json(testData(local));
- }catch{return fail()}
+ }catch(e){return e instanceof PayPalRequestError?json({error:'Sandbox: PayPal informó '+e.issue+' (HTTP '+e.status+'). No se realizó un cobro real.'},502):fail()}
 }
