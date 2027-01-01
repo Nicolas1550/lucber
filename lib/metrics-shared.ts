@@ -1,4 +1,5 @@
-export const pages=['/','/demos/veta','/demos/pulso','/demos/cms','/demos/north','/demos/marketing','/demos/crm','/servicios/landing-page','/servicios/cms','/servicios/ecommerce','/servicios/crm','/servicios/marketing','/servicios/meta-ads','/herramientas/diagnostico','/herramientas/auditoria','/proyectos/veta','/proyectos/pulso','/proyectos/botic','/proyectos/cms'] as const;
+import {industryPages,industryHref} from './industry-pages';
+export const pages=[...industryPages.map(s=>industryHref(s.slug).replace(/\/$/,'')),'/','/demos/veta','/demos/pulso','/demos/cms','/demos/north','/demos/marketing','/demos/crm','/servicios/landing-page','/servicios/cms','/servicios/ecommerce','/servicios/crm','/servicios/marketing','/servicios/meta-ads','/herramientas/diagnostico','/herramientas/auditoria','/proyectos/veta','/proyectos/pulso','/proyectos/botic','/proyectos/cms'] as const;
 export const targets={
   diagnostic:'Diagnóstico digital',audit:'Auditoría web',marketing_demo:'Demo de marketing',crm_demo:'Demo CRM',tools:'Herramientas digitales',
   marketing:'Marketing y planes',marketing_pack:'Pack web + marketing',meta_ads:'Campañas Meta Ads',services:'Ver servicios y precios',projects:'Ver proyectos',quote:'Cotizador / personalizar',contact:'Contacto',about:'Nosotros',faq:'Preguntas frecuentes',home:'Inicio',
@@ -33,3 +34,4 @@ export function classify(el:HTMLElement):Target {
   if(label.includes('portfolio'))return 'portfolio';
   return 'other';
 }
+

@@ -1,5 +1,5 @@
 import {ArrowUpRight,CalendarDays,Check,CheckCircle2,Clock,FileText,MessageCircle,Target} from 'lucide-react';
-import {phases,niceDate,type Item,type Project} from '@/lib/portal-shared';
+import {phases,niceDate,states,kinds,type Item,type Project} from '@/lib/portal-shared';
 
 type SummaryProject=Pick<Project,'title'|'business_name'|'service'|'phase'|'progress'|'summary'|'next_step'> & {updated_at?:string};
 type OverviewAction='review'|'calendar'|'documents'|'messages';
@@ -10,6 +10,7 @@ export function ProjectOverview({project,items,unread=0,onNavigate,preview=false
  const pending=items.filter(i=>i.state==='pending'&&(i.kind==='content'||i.kind==='design'));
  // Sort a copy; don't mutate the response shared by the review and calendar screens.
  const upcoming=items.filter(i=>i.due_on&&i.state!=='published').slice().sort((a,b)=>(a.due_on||'').localeCompare(b.due_on||''));
+ const recent=items.filter(i=>i.updated_at).slice().sort((a,b)=>String(b.updated_at).localeCompare(String(a.updated_at))).slice(0,4);
  const documents=items.filter(i=>i.kind==='document'||i.kind==='report');
  const metrics=[
   {label:'Revisiones pendientes',value:pending.length,Icon:CheckCircle2,view:'review'},
@@ -44,6 +45,9 @@ export function ProjectOverview({project,items,unread=0,onNavigate,preview=false
    <div className="ld-section-head"><div><span className="ld-eyebrow">Tu participación</span><h3>{pending.length?'Revisiones por resolver':'Estás al día'}</h3></div><CheckCircle2 size={22}/></div>
    {pending.length?<div className="ld-priority-list">{pending.slice(0,3).map(i=><div key={i.id}><span className="ld-dot"/><b>{i.title}</b>{i.due_on&&<small>{niceDate(i.due_on)}</small>}</div>)}</div>:<p className="ld-muted">No tenés entregas pendientes de aprobación.</p>}
    {onNavigate&&<button type="button" className="growth-secondary" onClick={()=>onNavigate('review')}>Ver revisiones <ArrowUpRight size={16}/></button>}
+  </section>
+  <section className="growth-panel ld-recent"><div className="ld-section-head"><div><span className="ld-eyebrow">Actividad</span><h3>Últimas entregas actualizadas</h3></div><Clock size={21}/></div>
+   {recent.length?<div className="ld-recent-list">{recent.map(item=><div key={item.id}><span className="ld-metric-icon"><FileText size={18}/></span><div><b>{item.title}</b><small>{kinds[item.kind]} · {states[item.state]}</small></div><time>{niceDate(item.updated_at)}</time></div>)}</div>:<p className="ld-muted">Las novedades de las entregas aparecerán aquí.</p>}
   </section>
  </div>
 }

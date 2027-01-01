@@ -35,9 +35,10 @@ export async function readBody(request: Request, maxBytes = 24_000): Promise<Rec
   } catch { return null; }
 }
 export function validOrigin(request: Request) {
+  if(request.headers.get('sec-fetch-site')==='cross-site')return false;
   const origin = request.headers.get('origin');
   if (!origin) return true;
-  try { return new URL(origin).host === new URL(request.url).host; }
+  try { return new URL(origin).origin === new URL(request.url).origin; }
   catch { return false; }
 }
 export function parseMessages(raw: unknown): ChatMessage[] | null {
@@ -124,7 +125,18 @@ export async function askCloudflare(messages: ChatMessage[],preferredCurrency:Cu
 export async function saveLead(name: string, contact: string, inquiry: string, conversation: ChatMessage[], details?: {channel:'chat'|'calculator'|'contact',attribution?:Attribution,service?:string,options?:QuoteOption[],estimate?:number,business?:string}) {
   const sql = sqlClient();
   const a=cleanAttribution(details?.attribution);
-  const rows = await sql`INSERT INTO lucber_chat_leads (name,contact,inquiry,conversation,lead_channel,attribution_source,attribution_campaign,attribution_content,requested_service,requested_options,estimated_base,business_name,follow_up_on)
-  VALUES (${name},${contact},${inquiry},${JSON.stringify(conversation)}::jsonb,${details?.channel||'chat'},${a.source},${a.campaign},${a.content},${details?.service||null},${JSON.stringify(details?.options||[])}::jsonb,${details?.estimate??null},${details?.business||''},(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date+2) RETURNING id::text AS id`;
-  return String(rows[0].id);
+  const channel=details?.channel||'chat',service=details?.service||null,options=JSON.stringify(details?.options||[]),company=details?.business||'',messages=JSON.stringify(conversation);
+  // Serialize identical submissions before checking recent records. No schema migration is necessary.
+  // Distinct inquiries, services or attachments remain separate opportunities.
+  const [,inserted,existing]=await sql.transaction([
+    sql`SELECT pg_advisory_xact_lock(hashtextextended('lucber-lead:'||lower(${contact}),0))`,
+    sql`INSERT INTO public.lucber_chat_leads (name,contact,inquiry,conversation,lead_channel,attribution_source,attribution_campaign,attribution_content,requested_service,requested_options,estimated_base,business_name,follow_up_on)
+    SELECT ${name},${contact},${inquiry},${messages}::jsonb,${channel},${a.source},${a.campaign},${a.content},${service},${options}::jsonb,${details?.estimate??null},${company},(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date+2
+    WHERE NOT EXISTS (SELECT 1 FROM public.lucber_chat_leads WHERE lower(contact)=lower(${contact}) AND name=${name} AND inquiry=${inquiry} AND conversation=${messages}::jsonb AND lead_channel=${channel} AND requested_service IS NOT DISTINCT FROM ${service}::text AND requested_options=${options}::jsonb AND business_name=${company} AND created_at>now()-interval '5 minutes')
+    RETURNING id::text AS id`,
+    sql`SELECT id::text AS id FROM public.lucber_chat_leads WHERE lower(contact)=lower(${contact}) AND name=${name} AND inquiry=${inquiry} AND conversation=${messages}::jsonb AND lead_channel=${channel} AND requested_service IS NOT DISTINCT FROM ${service}::text AND requested_options=${options}::jsonb AND business_name=${company} AND created_at>now()-interval '5 minutes' ORDER BY id DESC LIMIT 1`
+  ]);
+  const id=inserted[0]?.id??existing[0]?.id;
+  if(!id)throw Error('lead_not_saved');
+  return {id:String(id),created:inserted.length>0};
 }

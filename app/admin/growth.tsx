@@ -44,6 +44,12 @@ function Overview({data,go}:{data:GrowthData,go:(s:Section)=>void}){
  const visibleSources=[...socialPlatforms.map(p=>rows.find(r=>r.source===p)||{source:p,campaign:'',content:'',views:0,leads:0,proposals:0,won:0,linked:0,paidCount:0,ars:0,usd:0}),...rows.filter(r=>!isSocial(r.source))];
  return <>
  <div className="ga-kpis">{indicators.map(({label,value,hint,Icon})=><article className="ga-card ga-kpi" key={label}><div><span>{label}</span><Icon size={19}/></div><strong>{value}</strong><small>{hint}</small></article>)}</div>
+ <section className="ga-card"><PanelTitle title="Calidad de la medición" note="Diferenciá el interés en la web de las oportunidades reales."/><div className="ga-kpis">
+ <div className="ga-kpi"><span>Consultas por cada 100 vistas</span><strong>{data.webViews?f(100*lead/data.webViews):'—'}</strong><small>Eventos de página, no personas únicas</small></div>
+ <div className="ga-kpi"><span>Consultas con origen conocido</span><strong>{pct(lead-unknown,lead)}</strong><small>{f(unknown)} sin atribución</small></div>
+ <div className="ga-kpi"><span>Consultas con propuesta</span><strong>{pct(recorded,lead)}</strong><small>Estado actual de la cohorte</small></div>
+ <div className="ga-kpi"><span>Consultas con proyecto</span><strong>{pct(linked,lead)}</strong><small>Vínculo registrado en CRM</small></div>
+ </div></section>
  <div className="ga-overview-grid">
  <section className="ga-card"><PanelTitle title="Recorrido comercial" note="Consultas creadas en el período, según su estado actual." action={<Target size={19} className="ga-blue"/>}/>
  <div className="ga-funnel">{stages.map((stage,i)=><div key={stage.name}><div><span>{stage.name}<small>{stage.desc}</small></span><b>{f(stage.value)}</b></div><div className="ga-track"><i className={'ga-stage-'+i} style={{width:stage.value/max*100+'%'}}/></div></div>)}</div><p className="ga-note">Los pasos no son obligatoriamente consecutivos: un proyecto puede vincularse sin un presupuesto guardado. La tasa se calcula sobre consultas, no personas únicas.</p></section>
@@ -133,3 +139,4 @@ export default function Growth({onFinance}:{onFinance:()=>void}){
  </>}
  </div>;
 }
+

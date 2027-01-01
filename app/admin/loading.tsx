@@ -1,0 +1,1 @@
+export default function Loading(){return <main className="ld-recovery"><section className="ld-recovery-card" role="status" aria-live="polite"><span className="ld-loading-mark" aria-hidden="true"/><h1>Cargando tu espacio</h1><p>Estamos comprobando tu sesión y preparando la información.</p></section></main>}

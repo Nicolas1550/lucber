@@ -1,5 +1,5 @@
 import {ArrowUpRight,Utensils, Dumbbell, House, ShoppingBag, BriefcaseBusiness, Rocket} from 'lucide-react';
-import {quoteHref} from '@/lib/service-pages';
+import {industryHref} from '@/lib/industry-pages';
 const industries=[
  {name:'Gastronomía',description:'Menú digital, presentación y pedidos por WhatsApp. Reservas según alcance.',icon:Utensils,offer:'landing',tag:'Landing'},
  {name:'Gimnasios',description:'Planes, consultas de nuevos socios y seguimiento comercial.',icon:Dumbbell,offer:'landing-crm',tag:'Web + CRM'},
@@ -10,6 +10,7 @@ const industries=[
 ] as const;
 export default function IndustrySolutions(){return <section className="industry-section" id="rubros"><div className="shell">
  <div className="section-label"><span/> SEGÚN TU NEGOCIO</div><div className="heading-row"><h2>Tu rubro.<br/><em>Tu próximo paso.</em></h2><p>No necesitás conocer la tecnología. Elegí el tipo de negocio y explorá una propuesta inicial.</p></div>
- <div className="industry-grid">{industries.map(({name,description,icon:Icon,offer,tag})=><a href={quoteHref(offer)} className="industry-card" key={name} data-track="quote"><div className="industry-card-top"><span className="industry-icon"><Icon size={23} strokeWidth={1.65}/></span><ArrowUpRight size={19}/></div><div><h3>{name}</h3><p>{description}</p></div><span className="industry-tag">{tag}</span></a>)}</div>
- <p className="industry-note">¿Tu negocio es diferente? <a href="#cotizador">Armá una propuesta a medida.</a> Las integraciones especiales se cotizan por separado.</p>
+ <div className="industry-grid">{industries.map(({name,description,icon:Icon,offer,tag})=><a href={industryHref(name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase())} className="industry-card" key={name}><div className="industry-card-top"><span className="industry-icon"><Icon size={23} strokeWidth={1.65}/></span><ArrowUpRight size={19}/></div><div><h3>{name}</h3><p>{description}</p></div><span className="industry-tag">{tag}</span></a>)}</div>
+ <p className="industry-note"><a href="/soluciones/rio-grande/">Diseño web en Río Grande y Tierra del Fuego.</a> ¿Tu negocio es diferente? <a href="#cotizador">Armá una propuesta a medida.</a> Las integraciones especiales se cotizan por separado.</p>
  </div></section>}
+
