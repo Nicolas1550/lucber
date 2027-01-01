@@ -9,6 +9,14 @@ export type Item={id:string;project_id:string;kind:Kind;title:string;details:str
 export const cleanText=(v:unknown,max:number,min=0)=>typeof v==='string'&&v.trim().length>=min&&v.trim().length<=max?v.trim():null;
 export function normalizedEmail(v:unknown){return typeof v==='string'&&v.trim().length<=160&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim())?v.trim().toLowerCase():null;}
 export const isId=(v:unknown):v is string=>typeof v==='string'&&/^\d{1,18}$/.test(v)&&v!=='0';
-export function niceDate(v:string|null){if(!v)return 'Sin fecha';const day=v.slice(0,10);return new Intl.DateTimeFormat('es-AR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(day+'T12:00:00Z'));}
+export function niceDate(v:string|Date|null|undefined){
+ if(!v)return 'Sin fecha';
+ const day=v instanceof Date?(Number.isFinite(v.getTime())?v.toISOString().slice(0,10):''):typeof v==='string'?v.slice(0,10):'';
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day))return 'Sin fecha';
+ const date=new Date(day+'T12:00:00Z');
+ if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==day)return 'Sin fecha';
+ return new Intl.DateTimeFormat('es-AR',{dateStyle:'medium',timeZone:'UTC'}).format(date);
+}
 
 export function reviewLinks(text:string){const links=new Set<string>();for(const match of text.matchAll(/https:\/\/[^\s<>"']+/gi)){try{const url=new URL(match[0].replace(/[.,;)]+$/g,''));if(url.protocol==='https:'&&!url.username&&!url.password)links.add(url.href);}catch{}}return [...links].slice(0,5);}
+
