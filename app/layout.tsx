@@ -3,6 +3,7 @@ import './globals.css';
 import '@/components/growth.css';
 import '@/components/version2.css';
 import {CurrencyProvider} from '@/components/CurrencyProvider';
+import PartnerTracker from '@/components/PartnerTracker';
 import WebMetrics from '@/components/WebMetrics';
 const siteUrl=process.env.NEXT_PUBLIC_SITE_URL || 'https://www.lucberdigital.com';
 export const metadata: Metadata = {
@@ -13,5 +14,5 @@ export const metadata: Metadata = {
  openGraph:{title:'Lucber Digital — Estudio de tecnología y estrategia digital',description:'Desarrollo web, CRM, marketing y publicidad para negocios de Argentina.',type:'website',images:[{url:'/assets/hero-chrome.webp',alt:'Diseño y desarrollo web de Lucber Digital'},{url:'/assets/lucber-logo.webp',width:1080,height:1080,alt:'Logo oficial de Lucber Digital'}]},
 };
 export default function RootLayout({children}:{children:React.ReactNode}){
- return <html lang="es-AR"><body><CurrencyProvider>{children}</CurrencyProvider><WebMetrics/></body></html>
+ return <html lang="es-AR"><body><CurrencyProvider>{children}</CurrencyProvider><WebMetrics/><PartnerTracker/></body></html>
 }

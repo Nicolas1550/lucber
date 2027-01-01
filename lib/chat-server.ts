@@ -5,6 +5,7 @@ import {priceFor,rateDescription,type Currency,type ExchangeRate} from './curren
 import {getExchangeRate} from './exchange-rate';
 import {marketingTiers,packWebPrices,advertising,crmAddon,marketingFeatures,minimumPackMonths} from './offers';
 import { cleanAttribution, type Attribution, type QuoteOption } from './commercial-shared';
+import {normalizedContact} from './partners-shared';
 
 export type ChatMessage = { role: 'user' | 'assistant'; content: string };
 const CHAT_MODEL = '@cf/meta/llama-3.1-8b-instruct-fp8-fast';
@@ -76,13 +77,14 @@ async function take(bucket: string, maximum: number) {
   `;
   return rows.length > 0;
 }
-export async function reserve(request: Request, feature: 'chat' | 'lead' | 'metrics' | 'audit') {
+export async function reserve(request: Request, feature: 'chat' | 'lead' | 'metrics' | 'audit' | 'partner') {
   const configured = Number(process.env.CHAT_DAILY_LIMIT || 200);
   const maximum = Number.isFinite(configured) ? Math.min(200, Math.max(1, Math.floor(configured))) : 200;
   if(feature === 'metrics') {
     if (!await take(visitorBucket(request, feature), 150)) return false;
     return take('metrics:global', 5000);
   }
+  if(feature==='partner'){if(!await take(visitorBucket(request,feature),80))return false;return take('partner:global',10000);}
   if(feature==='audit'){if(!await take(visitorBucket(request,feature),5))return false;return take('audit:global',80);}
   const isChat = feature === 'chat';
   if (!await take(visitorBucket(request, feature), isChat ? 20 : 5)) return false;
@@ -122,18 +124,37 @@ export async function askCloudflare(messages: ChatMessage[],preferredCurrency:Cu
   if (!body.success || typeof body.result?.response !== 'string' || !body.result.response.trim()) throw new Error('ai_empty');
   return body.result.response.trim().slice(0, 1200);
 }
-export async function saveLead(name: string, contact: string, inquiry: string, conversation: ChatMessage[], details?: {channel:'chat'|'calculator'|'contact',attribution?:Attribution,service?:string,options?:QuoteOption[],estimate?:number,business?:string}) {
+export async function saveLead(name: string, contact: string, inquiry: string, conversation: ChatMessage[], details?: {channel:'chat'|'calculator'|'contact',attribution?:Attribution,service?:string,options?:QuoteOption[],estimate?:number,business?:string,partnerHash?:string}) {
   const sql = sqlClient();
   const a=cleanAttribution(details?.attribution);
   const channel=details?.channel||'chat',service=details?.service||null,options=JSON.stringify(details?.options||[]),company=details?.business||'',messages=JSON.stringify(conversation);
-  // Serialize identical submissions before checking recent records. No schema migration is necessary.
-  // Distinct inquiries, services or attachments remain separate opportunities.
+  // Lock normalized contact so simultaneous duplicate inquiries cannot create two commissions.
+  const identity=normalizedContact(contact);
+  const hash=details?.partnerHash||'';
+  const params=[name,contact,inquiry,messages,channel,a.source,a.campaign,a.content,service,options,details?.estimate??null,company];
+  const insert=`INSERT INTO public.lucber_chat_leads (name,contact,inquiry,conversation,lead_channel,attribution_source,attribution_campaign,attribution_content,requested_service,requested_options,estimated_base,business_name,follow_up_on)
+    SELECT $1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date+2
+    WHERE NOT EXISTS (SELECT 1 FROM public.lucber_chat_leads WHERE lower(contact)=lower($2) AND name=$1 AND inquiry=$3 AND conversation=$4::jsonb AND lead_channel=$5 AND requested_service IS NOT DISTINCT FROM $9::text AND requested_options=$10::jsonb AND business_name=$12 AND created_at>now()-interval '5 minutes')
+    RETURNING id::text AS id`;
+  // The referral is frozen in the same statement as the first new lead. The cookie contains only
+  // a random token; the server resolves the original partner and snapshots their rate.
+  const tracked=hash&&/^[a-f0-9]{64}$/.test(hash);
+  const contactKey=tracked?createHmac('sha256',process.env.CHAT_RATE_SECRET||'').update(identity).digest('hex'):'';
+  const attributed=`WITH added AS (${insert}), credit AS (
+    INSERT INTO public.lucber_partner_referrals(lead_id,partner_id,link_id,contact_key,commission_bps,visit_hash)
+    SELECT added.id::bigint,p.id,l.id,$13,p.commission_bps,v.token_hash
+    FROM added JOIN public.lucber_partner_visits v ON v.token_hash=$14 AND v.expires_at>now()
+    JOIN public.lucber_partner_links l ON l.id=v.first_link_id AND l.active
+    JOIN public.lucber_partners p ON p.id=l.partner_id AND p.active
+    WHERE lower(p.email)<>lower($2)
+    AND NOT EXISTS(SELECT 1 FROM public.lucber_chat_leads old WHERE old.id<>added.id::bigint
+      AND CASE WHEN position('@' in old.contact)>0 THEN lower(trim(old.contact)) ELSE regexp_replace(old.contact,'[^0-9]','','g') END=$15)
+    AND NOT EXISTS(SELECT 1 FROM public.lucber_client_projects old WHERE old.client_email=$15)
+    ON CONFLICT DO NOTHING RETURNING lead_id)
+    SELECT id FROM added`;
   const [,inserted,existing]=await sql.transaction([
-    sql`SELECT pg_advisory_xact_lock(hashtextextended('lucber-lead:'||lower(${contact}),0))`,
-    sql`INSERT INTO public.lucber_chat_leads (name,contact,inquiry,conversation,lead_channel,attribution_source,attribution_campaign,attribution_content,requested_service,requested_options,estimated_base,business_name,follow_up_on)
-    SELECT ${name},${contact},${inquiry},${messages}::jsonb,${channel},${a.source},${a.campaign},${a.content},${service},${options}::jsonb,${details?.estimate??null},${company},(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date+2
-    WHERE NOT EXISTS (SELECT 1 FROM public.lucber_chat_leads WHERE lower(contact)=lower(${contact}) AND name=${name} AND inquiry=${inquiry} AND conversation=${messages}::jsonb AND lead_channel=${channel} AND requested_service IS NOT DISTINCT FROM ${service}::text AND requested_options=${options}::jsonb AND business_name=${company} AND created_at>now()-interval '5 minutes')
-    RETURNING id::text AS id`,
+    sql`SELECT pg_advisory_xact_lock(hashtextextended('lucber-lead:'||${identity},0))`,
+    tracked?sql.query(attributed,[...params,contactKey,hash,identity]):sql.query(insert,params),
     sql`SELECT id::text AS id FROM public.lucber_chat_leads WHERE lower(contact)=lower(${contact}) AND name=${name} AND inquiry=${inquiry} AND conversation=${messages}::jsonb AND lead_channel=${channel} AND requested_service IS NOT DISTINCT FROM ${service}::text AND requested_options=${options}::jsonb AND business_name=${company} AND created_at>now()-interval '5 minutes' ORDER BY id DESC LIMIT 1`
   ]);
   const id=inserted[0]?.id??existing[0]?.id;

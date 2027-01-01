@@ -3,6 +3,7 @@ import { after } from 'next/server';
 import { safeMetric } from '@/lib/metrics-server';
 import { cleanAttribution,prepareQuote } from '@/lib/commercial-shared';
 import { notifyLead } from '@/lib/notifications';
+import {partnerVisitHash} from '@/lib/partners-server';
 export const maxDuration=30;
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
     const quote=prepareQuote(body?.service,body?.options);
     if(channel==='calculator'&&!quote)return json({error:'Seleccioná un servicio válido.'},400);
     const business=clean(body?.business).slice(0,100);
-    const result=await saveLead(name,contact,inquiry,conversation,{channel,attribution:cleanAttribution(body?.attribution),service:quote?.plan.id,options:quote?.options,estimate:quote?.base,business});
+    const result=await saveLead(name,contact,inquiry,conversation,{channel,attribution:cleanAttribution(body?.attribution),service:quote?.plan.id,options:quote?.options,estimate:quote?.base,business,partnerHash:partnerVisitHash(request)});
     if(result.created)after(async()=>{await Promise.allSettled([safeMetric("quote_submitted"),notifyLead(result.id)]);});
     return json({ ok: true });
   } catch {
