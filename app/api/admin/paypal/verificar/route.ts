@@ -1,6 +1,7 @@
 import {adminSession} from '@/lib/admin-auth';
 import {json} from '@/lib/chat-server';
-import {ppConfig,ppEnabled,ppReady,ppRequest,list,type PayPalMode} from '@/lib/paypal-api';
+import {ppConfig,ppEnabled,ppReady,ppRequest,ppId,ppVerifyOrder,ppCaptureResult,list,type PayPalMode} from '@/lib/paypal-api';
+import {database} from '@/lib/metrics-server';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -22,8 +23,22 @@ async function verify(mode:PayPalMode){
  }
 }
 
+async function latestSandbox(){
+ try{
+  const sql=database();
+  const row=(await sql`SELECT id,order_id,merchant_id,amount_usd_cents,state,provider_status FROM public.lucber_paypal_orders WHERE mode='sandbox' AND order_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`)[0];
+  if(!row||!ppReady('sandbox')||!ppId(row.order_id))return null;
+  const events=await sql`SELECT DISTINCT event_type FROM public.lucber_paypal_events WHERE mode='sandbox' AND order_id=${row.order_id} ORDER BY event_type`;
+  const local={id:String(row.id),order_id:String(row.order_id),merchant_id:String(row.merchant_id),amount_usd_cents:String(row.amount_usd_cents)};
+  const order=await ppRequest('sandbox','/v2/checkout/orders/'+local.order_id);
+  const matches=ppVerifyOrder(order,local);
+  const result=matches?ppCaptureResult(order,Number(local.amount_usd_cents)):null;
+  return {localStatus:String(row.provider_status),providerStatus:matches?String(order.status):'ORDER_MISMATCH',captureStatus:result?.status||null,verifiedEvents:events.map(e=>String(e.event_type)),accredited:matches&&result?.state==='paid'&&row.state==='paid'};
+ }catch{return {error:'No se pudo consultar la última prueba.'}}
+}
+
 export async function GET(){
  if(!await adminSession())return json({error:'Iniciá sesión.'},401);
- const [live,sandbox]=await Promise.all([verify('live'),verify('sandbox')]);
- return json({live,sandbox,enabled:ppEnabled()});
+ const [live,sandbox,lastTest]=await Promise.all([verify('live'),verify('sandbox'),latestSandbox()]);
+ return json({live,sandbox,lastTest,enabled:ppEnabled()});
 }
