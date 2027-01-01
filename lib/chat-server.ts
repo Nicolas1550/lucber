@@ -140,7 +140,9 @@ export async function saveLead(name: string, contact: string, inquiry: string, c
   // a random token; the server resolves the original partner and snapshots their rate.
   const tracked=hash&&/^[a-f0-9]{64}$/.test(hash);
   const contactKey=tracked?createHmac('sha256',process.env.CHAT_RATE_SECRET||'').update(identity).digest('hex'):'';
-  const attributed=`WITH added AS (${insert}), credit AS (
+  // The CRM reports the validated original channel even after the user returns directly.
+  const trackedInsert=insert.replace('$5,$6,$7,$8,$9',"$5,coalesce((SELECT CASE WHEN first_source='other' THEN 'referral' ELSE first_source END FROM origin),$6),coalesce((SELECT CASE WHEN first_link_id IS NOT NULL THEN 'ld-partner' ELSE first_campaign END FROM origin),$7),coalesce((SELECT CASE WHEN first_link_id IS NOT NULL THEN 'ld-'||left(slug,45) ELSE first_content END FROM origin),$8),$9");
+  const attributed=`WITH origin AS MATERIALIZED(SELECT v.first_source,v.first_link_id,v.first_campaign,v.first_content,l.slug FROM public.lucber_partner_visits v LEFT JOIN public.lucber_partner_links l ON l.id=v.first_link_id WHERE v.token_hash=$14 AND v.expires_at>now()), added AS (${trackedInsert}), credit AS (
     INSERT INTO public.lucber_partner_referrals(lead_id,partner_id,link_id,contact_key,commission_bps,visit_hash)
     SELECT added.id::bigint,p.id,l.id,$13,p.commission_bps,v.token_hash
     FROM added JOIN public.lucber_partner_visits v ON v.token_hash=$14 AND v.expires_at>now()

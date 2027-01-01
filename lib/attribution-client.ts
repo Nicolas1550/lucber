@@ -6,7 +6,7 @@ function knownSource(value:string):Source|null{
  const s=value.toLowerCase();
  if(['ig','instagram','instagram.com'].includes(s))return 'instagram';
  if(['fb','facebook','facebook.com','meta'].includes(s))return 'facebook';
- if(['google','tiktok','linkedin','whatsapp','email'].includes(s))return s as Source;
+ if(['google','tiktok','youtube','linkedin','whatsapp','email'].includes(s))return s as Source;
  return null;
 }
 function initialSource():Attribution{
@@ -17,7 +17,7 @@ function initialSource():Attribution{
    const r=new URL(document.referrer);
    if(r.origin!==location.origin){
     const host=r.hostname.toLowerCase().replace(/^(www|m|l|lm)\./,'');
-    ref=(host==='instagram.com'||host.endsWith('.instagram.com'))?'instagram':(host==='facebook.com'||host.endsWith('.facebook.com')||host==='fb.com')?'facebook':/(^|\.)google\.[a-z.]+$/.test(host)?'google':host.endsWith('tiktok.com')?'tiktok':host.endsWith('linkedin.com')?'linkedin':host==='wa.me'||host.endsWith('whatsapp.com')?'whatsapp':'referral';
+    ref=(host==='instagram.com'||host.endsWith('.instagram.com'))?'instagram':(host==='facebook.com'||host.endsWith('.facebook.com')||host==='fb.com')?'facebook':/(^|\.)google\.[a-z.]+$/.test(host)?'google':(host==='tiktok.com'||host.endsWith('.tiktok.com'))?'tiktok':(host==='youtube.com'||host.endsWith('.youtube.com')||host==='youtu.be')?'youtube':host.endsWith('linkedin.com')?'linkedin':host==='wa.me'||host.endsWith('whatsapp.com')?'whatsapp':'referral';
    }
   }
  }catch{}

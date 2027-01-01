@@ -27,7 +27,7 @@ test('opaque cookie cannot be supplied by request body and privacy preferences d
 });
 test('partner portal scopes queries to verified identity, never submitted partner id',async()=>{
  let user=null,calls=[];const route=load('app/api/partners/route.ts',{
-  '@/lib/partners-server':{partnerIdentity:async()=>user,partnerData:async id=>{calls.push(id);return {partners:[],referrals:[],commissions:[]}},createPartnerLink:async id=>{calls.push(id);return {id:'1'}}},
+  '@/lib/partners-shared':shared,'@/lib/partners-server':{partnerIdentity:async()=>user,partnerData:async id=>{calls.push(id);return {partners:[],referrals:[],commissions:[]}},createPartnerLink:async id=>{calls.push(id);return {id:'1'}}},
   '@/lib/chat-server':{json:(data,status=200)=>Response.json(data,{status}),readBody:async()=>({action:'link',id:'99',label:'TikTok',channel:'tiktok'}),validOrigin:()=>true}
  });
  assert.equal((await route.GET()).status,401);assert.deepEqual(calls,[]);
@@ -41,4 +41,28 @@ test('admin partners rejects unverified access before database interaction',asyn
   '@/lib/chat-server':{json:(data,status=200)=>Response.json(data,{status}),validOrigin:()=>true},'@/lib/portal-server':{},'@/lib/portal-shared':{},'@/lib/partners-server':{},'@/lib/partners-shared':shared
  });
  assert.equal((await route.GET()).status,401);assert.equal((await route.POST(new Request('https://example.invalid'))).status,401);
+});
+
+test('automatic network kit, campaign slugs and page bounds',()=>{
+ assert.deepEqual(Object.keys(shared.partnerChannels),['tiktok','instagram','facebook','youtube','whatsapp','linkedin','other']);
+ assert.equal(shared.campaignBase('🎬🎥'),'campana');
+ assert.equal(shared.campaignBase('Campaña de enero'),'campana-de-enero');
+ assert.equal(shared.campaignBase('a'.repeat(90)).length,40);
+ assert.equal(shared.partnerPage('12'),12);
+ for (const value of [undefined,null,'0','-2','NaN','10001','2.5'])assert.equal(shared.partnerPage(value),1);
+ assert.equal(shared.conversionRate(2,8),25);
+ assert.equal(shared.conversionRate(1,0),0);
+});
+test('admin filter and pagination are validated before querying partner data',async()=>{
+ const calls=[];
+ const route=load('app/api/admin/partners/route.ts',{
+  'node:crypto':require('node:crypto'),'@/lib/admin-auth':{adminSession:async()=>({email:'admin@example.invalid'})},
+  '@/lib/metrics-server':{},'@/lib/chat-server':{json:(data,status=200)=>Response.json(data,{status})},
+  '@/lib/portal-server':{},'@/lib/portal-shared':{isId:v=>/^[1-9][0-9]{0,15}$/.test(v)},'@/lib/partners-shared':shared,
+  '@/lib/partners-server':{partnerData:async(...args)=>{calls.push(args);return {ok:true}}}
+ });
+ assert.equal((await route.GET(new Request('https://example.invalid?partner=bad'))).status,400);
+ assert.deepEqual(calls,[]);
+ assert.equal((await route.GET(new Request('https://example.invalid?partner=7&refPage=2&payPage=4'))).status,200);
+ assert.deepEqual(calls,[['7',true,2,4]]);
 });
