@@ -66,7 +66,7 @@ export async function quotesPOST(r:Request,admin:boolean){
  if(!owned.length)return json({error:'Concepto no disponible.'},404);
  const lock=sql`SELECT pg_advisory_xact_lock(hashtextextended('lucber-charge:'||${charge},0))`;
  if(action==='checkout-paypal'&&!admin)return await startPayPal(project,charge,u.email,b.usd_cents);
- if(action==='refresh-paypal')return await refreshPayPal(charge);
+ if(action==='refresh-paypal')return await refreshPayPal(charge,!admin&&b.approved_return===true);
  if(action==='transfer'&&!admin)return bad('Adjuntá el comprobante desde el formulario de transferencia.');
  if((action==='verify-transfer'||action==='reject-transfer')&&admin&&isId(b.id)){
   const status=action==='verify-transfer'?'verified':'rejected';
