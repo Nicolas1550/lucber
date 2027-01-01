@@ -117,16 +117,29 @@ export async function reconcilePayPal(mode:PayPalMode,orderId:string,captureAppr
  if(rows.length&&['pending','terminal'].includes(state))await notify(local,state);
 }
 const events=new Set(['CHECKOUT.ORDER.APPROVED','CHECKOUT.ORDER.COMPLETED','CHECKOUT.ORDER.DECLINED','CHECKOUT.ORDER.VOIDED','CHECKOUT.PAYMENT-APPROVAL.REVERSED','PAYMENT.CAPTURE.COMPLETED','PAYMENT.CAPTURE.PENDING','PAYMENT.CAPTURE.DENIED','PAYMENT.CAPTURE.DECLINED','PAYMENT.CAPTURE.REFUNDED','PAYMENT.CAPTURE.REVERSED']);
+const rejectedCaptureEvents=new Set(['PAYMENT.CAPTURE.DENIED','PAYMENT.CAPTURE.DECLINED']);
+// Extract an order identifier only; never request a URL supplied by the webhook.
+function captureOrderId(mode:PayPalMode,resource:Record<string,unknown>){
+ const related=obj(obj(resource.supplementary_data).related_ids);if(ppId(related.order_id))return related.order_id;
+ const hosts=mode==='sandbox'?['api-m.sandbox.paypal.com','api.sandbox.paypal.com']:['api-m.paypal.com','api.paypal.com'];
+ for(const link of list(resource.links))if(link.rel==='up'&&typeof link.href==='string')try{
+  const url=new URL(link.href),id=url.pathname.match(/^\/v2\/checkout\/orders\/([A-Za-z0-9_-]{5,100})\/?$/)?.[1];
+  if(url.protocol==='https:'&&hosts.includes(url.hostname)&&!url.username&&!url.password&&!url.port&&ppId(id))return id;
+ }catch{}
+ return undefined;
+}
 export async function paypalWebhook(r:Request,mode:PayPalMode){
- if(!ppReady(mode))return fail();
- const event=await readBody(r,100_000);if(!event||!ppId(event.id)||typeof event.event_type!=='string')return bad();
+ if(!ppReady(mode)){console.warn('paypal_webhook',{mode,stage:'configuration'});return fail()}
+ const event=await readBody(r,100_000);if(!event||!ppId(event.id)||typeof event.event_type!=='string'){console.warn('paypal_webhook',{mode,stage:'invalid_body'});return bad()}
+ let stage='signature';
  try{
-  if(!await ppVerifyWebhook(mode,r,event))return json({error:'Firma inválida.'},401);
+  if(!await ppVerifyWebhook(mode,r,event)){console.warn('paypal_webhook',{mode,stage:'signature_invalid'});return json({error:'Firma inválida.'},401)}
+  stage='reconciliation';
   const sql=database(),eventType=event.event_type;
   if(!events.has(eventType))return json({ok:true});
   if((await sql`SELECT 1 FROM public.lucber_paypal_events WHERE mode=${mode} AND event_id=${event.id}`).length)return json({ok:true});
   const resource=obj(event.resource),related=obj(obj(resource.supplementary_data).related_ids);
-  let orderId=eventType.startsWith('CHECKOUT.')?resource.id:related.order_id;
+  let orderId=eventType.startsWith('CHECKOUT.')?resource.id:captureOrderId(mode,resource);
   if(eventType==='CHECKOUT.PAYMENT-APPROVAL.REVERSED')orderId=related.order_id||resource.id;
   const refund=eventType==='PAYMENT.CAPTURE.REFUNDED'||eventType==='PAYMENT.CAPTURE.REVERSED';
   if(refund){
@@ -146,13 +159,23 @@ export async function paypalWebhook(r:Request,mode:PayPalMode){
      if(eventType==='CHECKOUT.ORDER.DECLINED') {
       const x=(await sql`SELECT * FROM public.lucber_paypal_orders WHERE mode=${mode} AND order_id=${orderId}`)[0] as Local;
       await review(x,'ORDER_DECLINED_REQUIRES_REVIEW');
+     }else if(rejectedCaptureEvents.has(eventType)){
+      // A signed denial for an already failed attempt is conclusive enough to record the notification,
+      // even when PayPal's order GET still shows APPROVED and contains no successful capture.
+      // Never retry collection from a denial. Unknown failure stays blocked for manual review.
+      if(local.provider_status!=='INSTRUMENT_DECLINED'){
+       const x=(await sql`SELECT * FROM public.lucber_paypal_orders WHERE mode=${mode} AND order_id=${orderId}`)[0] as Local|undefined;
+       if(x){const [,changed]=await sql.transaction([sql`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey(x)},0))`,sql`UPDATE public.lucber_paypal_orders SET state='review',provider_status=${eventType+'_REQUIRES_REVIEW'},updated_at=now() WHERE id=${x.id}::uuid AND state IN ('creating','open') AND payment_id IS NULL RETURNING id`]);if(changed.length)await notify(x,'review')}
+      }
      }else throw Error('paypal_waiting_provider_state');
     }
    }
   }
+  stage='event_record';
   await sql`INSERT INTO public.lucber_paypal_events(mode,event_id,event_type,order_id) VALUES(${mode},${event.id},${eventType},${ppId(orderId)?orderId:null}) ON CONFLICT DO NOTHING`;
+  console.info('paypal_webhook',{mode,stage:'recorded',eventType});
   return json({ok:true});
- }catch{return fail()}
+ }catch(e){console.warn('paypal_webhook',{mode,stage,...(e instanceof PayPalRequestError?{httpStatus:e.status,issue:e.issue,debugId:e.debugId}:{issue:e instanceof Error&&e.message==='paypal_waiting_provider_state'?'WAITING_PROVIDER_STATE':'UNEXPECTED'})});return fail()}
 }
 const testData=(x:Local)=>({id:x.id,order_id:x.order_id,checkout_url:x.checkout_url,state:x.state,status:x.provider_status,gross_usd_cents:x.gross_usd_cents,fee_usd_cents:x.fee_usd_cents,net_usd_cents:x.net_usd_cents});
 export async function paypalTest(r:Request){
@@ -163,6 +186,22 @@ export async function paypalTest(r:Request){
   const sql=database();
   if(r.method==='POST'){
    const body=await readBody(r);if(!body)return bad();
+   if(body.action==='inspect-rejection'||body.action==='resend-rejection'){
+    // Select only an authenticated provider event for a known Sandbox order; never a live or approval event.
+    if(!ppId(body.event_id))return bad('Ingresá el ID del evento Sandbox.');
+    const id=body.event_id,endpoint='/v1/notifications/webhooks-events/'+encodeURIComponent(id);
+    const event=await ppRequest('sandbox',endpoint);
+    if(event.id!==id||typeof event.event_type!=='string'||!rejectedCaptureEvents.has(event.event_type))return conflict('El evento no es una notificación de captura rechazada de Sandbox.');
+    const orderId=captureOrderId('sandbox',obj(event.resource));if(!orderId)return conflict('PayPal no identificó una orden asociada al evento.');
+    const local=(await sql`SELECT * FROM public.lucber_paypal_orders WHERE mode='sandbox' AND order_id=${orderId}`)[0] as Local|undefined;
+    if(!local||local.mode!=='sandbox')return conflict('La notificación no corresponde a una prueba de Lucber Digital.');
+    const order=await ppRequest('sandbox','/v2/checkout/orders/'+orderId);if(!ppVerifyOrder(order,local))return conflict('No se pudo verificar la orden asociada.');
+    const received=(await sql`SELECT 1 FROM public.lucber_paypal_events WHERE mode='sandbox' AND event_id=${id}`).length>0;
+    const result={eventId:id,eventType:event.event_type,orderId,status:local.provider_status,received};
+    if(body.action==='inspect-rejection'||received)return json({...result,resent:false});
+    await ppRequest('sandbox',endpoint+'/resend',{method:'POST',body:JSON.stringify({webhook_ids:[ppConfig('sandbox').webhook]})});
+    return json({...result,resent:true});
+   }
    if(body.action==='reconcile'||body.action==='resend'){
     // Only the latest Sandbox order, never a live charge. PayPal itself must confirm approval.
     const row=(await sql`SELECT id,order_id FROM public.lucber_paypal_orders WHERE mode='sandbox' AND order_id IS NOT NULL ORDER BY created_at DESC LIMIT 1`)[0];
