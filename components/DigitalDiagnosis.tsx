@@ -3,6 +3,7 @@ import {useState} from 'react';
 import {ArrowLeft,ArrowRight,Check,CheckCircle2,Globe2,MonitorSmartphone,Sparkles,Store,Target,MessageCircle,Send} from 'lucide-react';
 import {findOffer,offerPriceLabel} from '@/lib/offers';
 import {useCurrency,CurrencyNote} from './CurrencyProvider';
+import {preparePartnerTracking} from '@/lib/partners-client';
 import {clientAttribution} from '@/lib/attribution-client';
 import {wa} from '@/lib/content';
 const questions=[
@@ -21,7 +22,7 @@ export default function DigitalDiagnosis(){
  const msg=plan?'Hola Lucber Digital. Completé el diagnóstico: '+summary+'. Me interesa '+plan.name+'. Precio orientativo: '+offerPriceLabel(plan,price)+'.'+(currency==='USD'?' '+note:''):'';
  async function submit(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault();if(!plan||busy)return;const f=new FormData(e.currentTarget);setBusy(true);setError('');
-  try{const r=await fetch('/api/chat/lead/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.get('name'),contact:f.get('contact'),business:f.get('business'),inquiry:'Diagnóstico digital: '+summary+'. Objetivo: '+String(f.get('extra')||'').slice(0,350),service:plan.id,consent:f.get('consent')==='on',channel:'calculator',attribution:clientAttribution()})});const data=await r.json();if(!r.ok||!data.ok)throw Error(data.error||'No pudimos guardar la consulta.');setSent(true);}
+  try{await preparePartnerTracking();const r=await fetch('/api/chat/lead/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:f.get('name'),contact:f.get('contact'),business:f.get('business'),inquiry:'Diagnóstico digital: '+summary+'. Objetivo: '+String(f.get('extra')||'').slice(0,350),service:plan.id,consent:f.get('consent')==='on',channel:'calculator',attribution:clientAttribution()})});const data=await r.json();if(!r.ok||!data.ok)throw Error(data.error||'No pudimos guardar la consulta.');setSent(true);}
   catch(e){setError(e instanceof Error?e.message:'No pudimos conectar.');}finally{setBusy(false);}
  }
  return <><div className="growth-page-head"><div><span className="growth-eyebrow"><Sparkles size={17}/> Diagnóstico gratuito</span><h1>Tu negocio.<br/><em>Tu próximo paso.</em></h1><p>En menos de dos minutos, encontrá una solución digital para tus objetivos. Sin compromiso.</p></div><div className="growth-head-pill"><Target size={23}/><div><b>Orientación personalizada</b><small>Basada en tus respuestas</small></div></div></div>

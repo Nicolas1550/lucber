@@ -3,6 +3,7 @@ import {useEffect,useRef,useState,type FormEvent} from 'react';
 import {ArrowUpRight,CheckCircle2,MessageCircle,Send} from 'lucide-react';
 import {wa} from '@/lib/content';
 import {commercialOffers,findOffer,offerPriceLabel} from '@/lib/offers';
+import {preparePartnerTracking} from '@/lib/partners-client';
 import {clientAttribution} from '@/lib/attribution-client';
 import {useCurrency} from './CurrencyProvider';
 
@@ -21,7 +22,7 @@ export default function ContactForm({planId}:{planId:string}){
   inFlight.current=true;setBusy(true);setError('');
   const d=new FormData(e.currentTarget);
   try{
-   const response=await fetch('/api/chat/lead/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:d.get('name'),contact:d.get('contact'),business:d.get('business'),inquiry:d.get('idea'),service,consent,channel:'contact',attribution:clientAttribution()}),signal:AbortSignal.timeout(15000)});
+   await preparePartnerTracking();const response=await fetch('/api/chat/lead/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:d.get('name'),contact:d.get('contact'),business:d.get('business'),inquiry:d.get('idea'),service,consent,channel:'contact',attribution:clientAttribution()}),signal:AbortSignal.timeout(15000)});
    const data=await response.json();
    if(!response.ok||data.ok!==true){setError(typeof data.error==='string'?data.error:'No pudimos guardar tu consulta.');return;}
    setSent(true);

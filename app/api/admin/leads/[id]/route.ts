@@ -28,5 +28,6 @@ export async function GET(_request:Request,{params}:{params:Promise<{id:string}>
  if(!await adminSession())return json({error:'Iniciá sesión.'},401);
  const {id}=await params;if(!/^\d{1,18}$/.test(id))return json({error:'ID inválido.'},400);
  try{const sql=database(),rows=await sql`SELECT id::text,created_at,name,contact,inquiry,conversation,status,notes,read_at,notification_state,notified_at,lead_channel,attribution_source,attribution_campaign,attribution_content,requested_service,requested_options,estimated_base,business_name,follow_up_on::text,last_contact_at,proposal_title,proposal_amount,proposal_scope,proposal_valid_until::text,proposal_updated_at FROM public.lucber_chat_leads WHERE id=${id}::bigint`;
- return rows.length?json({lead:rows[0]}):json({error:'Consulta no encontrada.'},404)}catch{return json({error:'No pudimos cargar la consulta.'},503)}
+ const partner=rows.length?await sql`SELECT p.name,l.slug,l.channel,r.commission_bps,r.method FROM public.lucber_partner_referrals r JOIN public.lucber_partners p ON p.id=r.partner_id JOIN public.lucber_partner_links l ON l.id=r.link_id WHERE r.lead_id=${id}::bigint`.catch(()=>[]):[];
+ return rows.length?json({lead:{...rows[0],partner:partner[0]??null}}):json({error:'Consulta no encontrada.'},404)}catch{return json({error:'No pudimos cargar la consulta.'},503)}
 }

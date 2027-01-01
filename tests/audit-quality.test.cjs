@@ -9,7 +9,7 @@ function load(file,mocks={}){
 }
 const portal=load('lib/portal-shared.ts');
 const calendar=load('lib/project-calendar.ts',{'./portal-shared':portal});
-const envMocks={'@neondatabase/serverless':{neon:()=>{throw Error('No real database in test')}},'./content':{},'./currency':{},'./exchange-rate':{},'./offers':{},'./commercial-shared':{}};
+const envMocks={'@neondatabase/serverless':{neon:()=>{throw Error('No real database in test')}},'./content':{},'./currency':{},'./exchange-rate':{},'./offers':{},'./commercial-shared':{},'./partners-shared':load('lib/partners-shared.ts')};
 const chat=load('lib/chat-server.ts',envMocks);
 const req=(headers={})=>new Request('https://www.lucberdigital.com/api/chat/lead/',{method:'POST',headers,body:'{}'});
 test('origin checks reject foreign sites and protocol mismatches',()=>{
@@ -34,7 +34,7 @@ test('contact API requires consent, valid contact and only counts newly stored i
   'next/server':{after:fn=>fn()},
   '@/lib/metrics-server':{safeMetric:async()=>{metric++}},
   '@/lib/notifications':{notifyLead:async()=>{notify++}},
-  '@/lib/commercial-shared':{cleanAttribution:()=>({source:'unknown'}),prepareQuote:()=>null}
+  '@/lib/commercial-shared':{cleanAttribution:()=>({source:'unknown'}),prepareQuote:()=>null},'@/lib/partners-server':{partnerVisitHash:()=>''}
  });
  const payload={name:'QA',contact:'qa@example.invalid',inquiry:'Test contact',consent:true,channel:'contact'};
  const send=(body,origin='https://www.lucberdigital.com')=>route.POST(new Request('https://www.lucberdigital.com/api/chat/lead/',{method:'POST',headers:{'Content-Type':'application/json',origin},body:JSON.stringify(body)}));

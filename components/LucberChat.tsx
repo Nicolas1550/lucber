@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowUpRight, Bot, CheckCircle2, LoaderCircle, MessageCircle, Send, Sparkles, X, RotateCcw, ClipboardList } from 'lucide-react';
+import {preparePartnerTracking} from '@/lib/partners-client';
 import { clientAttribution } from '@/lib/attribution-client';
 import { wa } from '@/lib/content';
 import './lucber-chat.css';
@@ -59,7 +60,7 @@ export default function LucberChat() {
     const data=new FormData(event.currentTarget);
     saving.current=true;setLeadBusy(true);setLeadError('');
     try {
-      const response=await fetch('/api/chat/lead/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:data.get('name'),contact:data.get('contact'),inquiry:data.get('inquiry'),consent:data.get('consent')==='on',channel:'chat',messages:messages.filter(m=>m!==welcome).slice(-40),attribution:clientAttribution()}),signal:AbortSignal.timeout(15000)});
+      await preparePartnerTracking();const response=await fetch('/api/chat/lead/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:data.get('name'),contact:data.get('contact'),inquiry:data.get('inquiry'),consent:data.get('consent')==='on',channel:'chat',messages:messages.filter(m=>m!==welcome).slice(-40),attribution:clientAttribution()}),signal:AbortSignal.timeout(15000)});
       const result=await response.json();
       if(!response.ok||!result.ok){setLeadError(result.error||'No pudimos guardar tu solicitud.');return;}
       setLeadSent(true);

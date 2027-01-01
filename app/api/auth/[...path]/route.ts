@@ -1,4 +1,5 @@
 import {adminAllowed,getAuth} from '@/lib/admin-auth';
+import {partnerAllowed} from '@/lib/partners-server';
 import {clientAllowed} from '@/lib/portal-server';
 import {json,readBody,validOrigin} from '@/lib/chat-server';
 type Context={params:Promise<{path:string[]}>};
@@ -26,7 +27,7 @@ export async function POST(request:Request,context:Context){
    const payload={provider:'google',loginHint:String(body.loginHint).trim().toLowerCase(),requestSignUp:false,callbackURL:new URL('/clientes/',origin).toString(),errorCallbackURL:new URL('/clientes/login/?google=error',origin).toString()};
    try{return await getAuth().handler().POST(new Request(request.url,{method:'POST',headers,body:JSON.stringify(payload)}),context);}catch{return json({error:'No pudimos iniciar sesión con Google.'},503);}
   }
-  const allowed=adminAllowed(body.email)||(action!=='sign-in/magic-link'&&await clientAllowed(body.email).catch(()=>false));
+  const allowed=adminAllowed(body.email)||(action!=='sign-in/magic-link'&&(await clientAllowed(body.email).catch(()=>false)||await partnerAllowed(body.email).catch(()=>false)));
   if(!allowed)return json({error:'Este correo no está autorizado.'},403);
   const email=String(body.email).trim().toLowerCase();
   let payload:Record<string,string>={email};

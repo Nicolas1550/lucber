@@ -5,6 +5,7 @@ import {useCurrency,CurrencyNote} from './CurrencyProvider';
 import {wa} from '@/lib/content';
 import {advertising,crmAddon,baseWebPrice,offerWithCrm,findOffer,offersFor,offerConditions,offerPriceLabel,type OfferKind} from '@/lib/offers';
 import {optionLabels,type QuoteOption} from '@/lib/commercial-shared';
+import {preparePartnerTracking} from '@/lib/partners-client';
 import {clientAttribution} from '@/lib/attribution-client';
 import CrmToggle from './CrmToggle';
 const categories=[{id:'web',title:'Web',icon:Globe2},{id:'marketing',title:'Redes',icon:Megaphone},{id:'pack',title:'Web + redes',icon:Monitor},{id:'ads',title:'Publicidad',icon:ShoppingBag}] as const;
@@ -25,7 +26,7 @@ export default function SmartCalculator({planId,setPlan,withCrm}:{planId:string,
  function toggle(x:QuoteOption){setOptions(prev=>prev.includes(x)?prev.filter(v=>v!==x):[...prev,x]);}
  async function submit(event:FormEvent){event.preventDefault();if(busy||!consent)return;setBusy(true);setError('');const requestedId=plan.id;
   try{
-   const r=await fetch('/api/chat/lead/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,contact,business:brand,inquiry:idea.trim()||'Solicito una propuesta para '+plan.name+'.',service:requestedId,options:validOptions,consent,channel:'calculator',attribution:clientAttribution()}),signal:AbortSignal.timeout(15000)});
+   await preparePartnerTracking();const r=await fetch('/api/chat/lead/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,contact,business:brand,inquiry:idea.trim()||'Solicito una propuesta para '+plan.name+'.',service:requestedId,options:validOptions,consent,channel:'calculator',attribution:clientAttribution()}),signal:AbortSignal.timeout(15000)});
    const data=await r.json();if(!r.ok||!data.ok){setError(data.error||'No pudimos guardar tu consulta. Intentá de nuevo.');return;}setSentPlan(requestedId);
   }catch{setError('No pudimos conectar. Probá nuevamente o escribinos por WhatsApp.');}finally{setBusy(false);}
  }

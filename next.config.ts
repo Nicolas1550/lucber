@@ -15,6 +15,9 @@ const config: NextConfig = {
       {source:'/:path*',headers:[{key:'X-Content-Type-Options',value:'nosniff'},{key:'Referrer-Policy',value:'strict-origin-when-cross-origin'},{key:'Permissions-Policy',value:'camera=(), microphone=(), geolocation=()'}]},
       {source:'/admin/:path*',headers:privateHeaders},
       {source:'/clientes/:path*',headers:privateHeaders},
+      {source:'/partners/:path*',headers:privateHeaders},
+      {source:'/api/partners/:path*',headers:privateHeaders},
+      {source:'/r/:path*',headers:privateHeaders},
       {source:'/api/admin/:path*',headers:privateHeaders},
       {source:'/api/clientes/:path*',headers:privateHeaders},
       // Prevent search engines indexing a Vercel preview, regardless of path.
