@@ -12,6 +12,9 @@ export function ppReady(mode:PayPalMode){const c=ppConfig(mode);return Boolean(c
 export const ppEnabled=()=>process.env.PAYPAL_PAYMENTS_ENABLED==='true'&&ppReady('live');
 export function ppCheckout(url:unknown,mode:PayPalMode){try{if(typeof url!=='string')return false;const u=new URL(url);return u.protocol==='https:'&&u.hostname===(mode==='live'?'www.paypal.com':'www.sandbox.paypal.com')&&!u.username&&!u.password&&!u.port&&(u.pathname==='/checkoutnow'||u.pathname==='/checkoutnow/')}catch{return false}}
 type Token={value:string;until:number};
+export class PayPalRequestError extends Error{
+ constructor(public status:number,public issue:string){super('paypal_api_'+status+':'+issue);this.name='PayPalRequestError'}
+}
 const tokens:Partial<Record<PayPalMode,Token>>={};
 async function token(mode:PayPalMode){
  const cached=tokens[mode];if(cached&&cached.until>Date.now())return cached.value;
@@ -26,7 +29,11 @@ async function token(mode:PayPalMode){
 export async function ppRequest(mode:PayPalMode,path:string,init:RequestInit={}){
  const bearer=await token(mode);
  const res=await fetch(bases[mode]+path,{...init,headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json',Accept:'application/json',...init.headers},cache:'no-store',signal:AbortSignal.timeout(12000)});
- if(!res.ok)throw Error('paypal_api_'+res.status);
+ if(!res.ok){
+  const error=obj(await res.json().catch(()=>null));
+  const issue=[...list(error.details).map(x=>x.issue),error.name].find(x=>typeof x==='string'&&/^[A-Z0-9_]{3,80}$/.test(x));
+  throw new PayPalRequestError(res.status,typeof issue==='string'?issue:'UNKNOWN');
+ }
  return await res.json() as Record<string,unknown>;
 }
 type Obj=Record<string,unknown>;
