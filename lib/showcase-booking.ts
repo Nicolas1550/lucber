@@ -1,11 +1,14 @@
 // Standalone demo calculations. No availability service, personal information or payments.
 export const stays=[
  {id:'suite',name:'Suite Lago',rate:195,capacity:2,size:42,image:'/assets/showcase/austral-suite.webp',alt:'Habitación de madera con cama y vista panorámica al lago',description:'Un refugio íntimo, con ventanas panorámicas y un espacio para desacelerar.'},
- {id:'cabin',name:'Refugio Bosque',rate:320,capacity:4,size:78,image:'/assets/showcase/austral.webp',alt:'Refugio de madera y vidrio junto al lago',description:'Una cabaña independiente con sala de estar, privacidad y naturaleza a cada paso.'}
+ {id:'cabin',name:'Refugio Bosque',rate:320,capacity:4,size:78,image:'/assets/showcase/austral.webp',alt:'Refugio de madera y vidrio junto al lago',description:'Una cabaña independiente con sala de estar, privacidad y naturaleza a cada paso.'},
+ {id:'loft',name:'Loft Mirador',rate:255,capacity:3,size:55,image:'/assets/showcase/austral-loft.webp',alt:'Loft de montaña con terraza sobre el lago',description:'Una pausa en altura con terraza privada y una vista privilegiada del horizonte.'}
 ] as const;
 export const experiences=[
  {id:'canoa',name:'Travesía en canoa',price:45,description:'Recorrido tranquilo por la orilla del lago.'},
- {id:'sendero',name:'Caminata interpretativa',price:35,description:'Un recorrido guiado entre bosque y montaña.'}
+ {id:'sendero',name:'Caminata interpretativa',price:35,description:'Un recorrido guiado entre bosque y montaña.'},
+ {id:'desayuno',name:'Desayuno del sur',price:25,description:'Sabores regionales frente a la montaña.'},
+ {id:'mirador',name:'Paseo al mirador',price:30,description:'Una salida panorámica para disfrutar del paisaje.'}
 ] as const;
 export type StayId=typeof stays[number]['id'];
 export type ExperienceId=typeof experiences[number]['id'];
